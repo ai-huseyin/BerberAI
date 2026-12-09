@@ -1,0 +1,22 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Build/cache
+.dart_tool/
+.flutter-plugins
+build/
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.next/
+coverage/
+*.log
+.DS_Store
+Thumbs.db
