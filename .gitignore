@@ -6,6 +6,9 @@
 *.key
 *.p12
 *.pfx
+*.crt
+*.jks
+*.keystore
 
 # Build/cache
 .dart_tool/
@@ -14,9 +17,17 @@ build/
 .venv/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
 node_modules/
 .next/
+out/
 coverage/
+*.tsbuildinfo
+next-env.d.ts
+.eslintcache
 *.log
+logs/
 .DS_Store
 Thumbs.db
