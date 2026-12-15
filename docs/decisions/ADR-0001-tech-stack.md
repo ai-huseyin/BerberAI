@@ -1,0 +1,29 @@
+# ADR-0001: Çekirdek Teknoloji Yığını ve Modüler Monolit Mimarisi
+
+- Durum: Kabul
+- Tarih: 2026-12-15
+- Bağlam: Berber randevu, işletme yönetimi, yorum/güven ve ilerleyen fazlarda ödeme/sadakat özelliklerini kapsayan platform için tekil, tutarlı ve küçük ekip tarafından sürdürülebilir bir başlangıç teknoloji yığını seçilmesi gerekmektedir. Faz 00 PRD ve `docs/architecture/TECHNICAL-BASELINE.md` hedefleri doğrultusunda erken aşamada mikroservis karmaşıklığından kaçınılmalı, ancak alan sınırları net tutulmalıdır.
+- Karar:
+  - **Mobil Uygulama (Müşteri & Berber):** Flutter (Dart SDK pinli, tek kod tabanından Android/iOS).
+  - **Backend API:** Python 3.12 + FastAPI (modüler monolit mimari).
+  - **Birincil Veritabanı:** PostgreSQL 16 + PostGIS 3.4 (randevu, ledger, yetki ve konum verileri için tek source of truth).
+  - **Önbellek / Hız Sınırı / Kuyruk:** Redis 7 (rate limiting, kısa ömürlü cache ve arka plan iş kuyruğu; **asla tek başına randevu kilidi değildir**).
+  - **Arka Plan İşçisi (Worker):** Python tabanlı ayrı worker süreci (hatırlatma, bildirim, asenkron denetim işleri).
+  - **Admin Web Paneli:** Next.js (App Router + TypeScript).
+  - **Nesne Depolama (İlerleyen Fazlar):** S3 uyumlu object storage + CDN.
+- Alternatifler:
+  - *Node.js (NestJS) + React Native:* Tek dil avantajı sunsa da PostGIS, veri/NLP/AI (Faz 08 ve Faz 13) Python ekosistemi entegrasyonunu zorlaştırır.
+  - *Mikroservis mimarisi:* Faz 01–09 MVP aşamasında operasyonel yükü, dağıtık transaction karmaşıklığını ve gecikmeyi gereksiz artırır.
+  - *NoSQL (MongoDB/Firestore):* Çakışmasız randevu (exclusion constraint) ve çift kayıtlı ödeme defteri (ledger) için gereken ACID garantilerini doğal olarak sağlamaz.
+- Gerekçe:
+  - FastAPI + Pydantic v2 hızlı API geliştirme, güçlü tip/şema doğrulama ve açık sözleşme (OpenAPI) üretimi sağlar.
+  - PostgreSQL + PostGIS hem coğrafi (yakındaki berberler) sorguları hem de transaction/exclusion constraint tabanlı çakışmasız randevu kilitlemesini tek motorda çözer.
+  - Flutter tek kod tabanıyla müşteri ve berber mobil deneyimini, Next.js ise operasyon/admin panelini hızlıca sunar.
+  - Modüler monolit sınırları (`backend/app/modules/*`) sayesinde ileride gerçek bir ölçek darboğazı ölçülürse ilgili modül ayrıştırılabilir.
+- Sonuçlar:
+  - **Maliyet:** Tek veritabanı ve tek backend deploy birimi ile düşük altyapı ve bakım maliyeti.
+  - **Güvenlik:** Sunucu tarafı otorite, merkezi auth/tenant izolasyonu ve parametreli ORM/SQL kullanımı kolaylaşır.
+  - **Performans & Bakım:** Tek repo içinde net klasör ve bağımlılık sınırları; CI'da hızlı lint, type-check ve test.
+- Gözden geçirme tetikleyicisi:
+  - Belirli bir modülde (ör. bildirim veya AI stil önerisi) bağımsız ölçekleme ihtiyacının üretim metrikleriyle kanıtlanması,
+  - Ekip yapısının 15+ backend geliştiricisine çıkması veya Flutter/Next.js tarafında platforma özgü engelleyici bir kısıt oluşması.
