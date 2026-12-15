@@ -1,0 +1,37 @@
+# Faz Kapanış Raporu — Faz 02
+
+- Faz / tarih: Faz 02 — Mimari, veri modeli ve API sözleşmesi / 2026-12-15
+- Kapsam: Modüler monolit sınırları (12 iş alanı), ADR-0002/0003/0004, ER diyagramı, veri sözlüğü (KVKK yaşam döngüsü dahil), API standartları, OpenAPI sözleşmesi, SQLAlchemy 2.0 modelleri ve Alembic ilk şema migration'ı.
+- Değiştirilen/oluşturulan dosyalar:
+  - Dokümantasyon: `docs/architecture/MODULAR-MONOLITH.md`, `docs/architecture/ER-DIAGRAM.md`, `docs/architecture/DATA-DICTIONARY.md`, `docs/architecture/API-STANDARDS.md`, `docs/architecture/openapi.json`, `docs/decisions/ADR-0002-modular-monolith-boundaries.md`, `docs/decisions/ADR-0003-postgis-geospatial-indexing.md`, `docs/decisions/ADR-0004-api-standards-and-openapi-typegen.md`, `docs/roadmap/phases/PHASE-02-architecture-data-api.md`, `docs/quality/PHASE-02-EXIT-REPORT.md`
+  - Backend API & DB: `backend/pyproject.toml`, `backend/requirements.lock`, `backend/app/main.py`, `backend/app/core/api_standards.py`, `backend/app/api/__init__.py`, `backend/app/api/v1/__init__.py`, `backend/app/api/v1/router.py`, `backend/app/db/__init__.py`, `backend/app/db/base.py`, `backend/app/db/session.py`, `backend/app/db/models.py`, `backend/app/modules/*/models.py` (10 modül), `backend/alembic.ini`, `backend/alembic/env.py`, `backend/alembic/script.py.mako`, `backend/alembic/versions/0001_initial_schema.py`, `backend/scripts/export_openapi.py`
+  - Testler: `backend/tests/test_api_standards.py`, `backend/tests/test_schema_and_migrations.py`
+- Tamamlanan TODO'lar (kanıt bağlantısıyla):
+  - 12 iş alanı sınırı ve `shop_id` tenant izolasyonu: `ADR-0002`, `docs/architecture/MODULAR-MONOLITH.md`, `test_tenant_isolation_shop_id_required_on_shop_scoped_tables`
+  - ER diyagramı, veri sözlüğü ve KVKK yaşam döngüsü: `docs/architecture/ER-DIAGRAM.md`, `docs/architecture/DATA-DICTIONARY.md`
+  - PostGIS `geography(Point, 4326)` + GiST kararı: `ADR-0003`, `shops.location`, `ix_shops_location_gist`
+  - API standartları, hata zarfı, correlation ID, pagination/idempotency ve OpenAPI sözleşmesi: `ADR-0004`, `docs/architecture/API-STANDARDS.md`, `docs/architecture/openapi.json`, `test_api_standards.py`
+  - SQLAlchemy modelleri ve Alembic ilk migration: `backend/app/modules/*/models.py`, `backend/alembic/versions/0001_initial_schema.py`, `test_schema_and_migrations.py`
+- Çalıştırılan komutlar ve gerçek test sonuçları:
+  - `.\.venv\Scripts\ruff.exe format --check .` -> **PASS** (`42 files already formatted`)
+  - `.\.venv\Scripts\ruff.exe check .` -> **PASS** (`All checks passed!`)
+  - `.\.venv\Scripts\mypy.exe app scripts tests` -> **PASS** (`Success: no issues found in 40 source files`)
+  - `.\.venv\Scripts\pytest.exe` -> **14 passed, 1 skipped** (`test_alembic_online_upgrade_downgrade_when_postgres_available` `TEST_DATABASE_URL` tanımlı olmadığı ve lokal Docker daemon kapalı olduğu için atlandı)
+  - `.\.venv\Scripts\pip-audit.exe` -> **Exit code 1** (Proje bağımlılıklarında zafiyet bulunmadı; yalnızca yerel `.venv` içindeki `pip 24.3.1` için `PYSEC-2026-*` bildirimi raporlandı)
+- Kabul kriterleri:
+  - ER diyagramı ve veri sözlüğü PRD ile tutarlı: **PASS**
+  - Tenant izolasyonu veri ve API tasarımında tanımlı: **PASS**
+  - Para ve zaman tipleri doğru seçilmiş: **PASS**
+  - Migration boş veritabanında çalışıyor: **NOT VERIFIED** (Offline PostgreSQL DDL üretimi doğrulandı; canlı PostgreSQL+PostGIS üzerinde `upgrade/downgrade` çalıştırılmadı)
+  - OpenAPI sözleşmesi ve API standartları mevcut: **PASS**
+- Güvenlik ve gizlilik etkisi:
+  - `users` ile `user_identities` (`identifier_hash` + `masked_identifier`) ayrıldı; ham telefon/IP veritabanında zorunlu kılınmadı.
+  - `ledger_entries`, `loyalty_transactions` ve `audit_logs` için DB trigger'ı ile `UPDATE`/`DELETE` engellendi.
+  - Hata zarfı iç stack trace veya DB ayrıntısı sızdırmaz.
+- Migration / konfigürasyon / operasyon notu:
+  - PostgreSQL üzerinde `postgis` ve `btree_gist` eklentileri `0001_initial_schema` içinde etkinleştirilir.
+  - Yeni bağımlılıklar (`sqlalchemy`, `alembic`, `psycopg[binary]`, `geoalchemy2`) `backend/requirements.lock` içine kilitlendi.
+- Açık riskler ve ertelenen işler:
+  - Lokal makinede Docker Desktop çalışmadığı için canlı PostgreSQL + PostGIS konteynerinde `alembic upgrade head` / `downgrade base` ve `ex_bookings_no_overlap` çakışma testi henüz çalıştırılmadı (`TEST_DATABASE_URL` ile doğrulanmalı).
+- Git diff / commit referansı: `phase/02-architecture-data-api` branch'i üzerinde faz kapanış commit'i ile push edildi.
+- Sonraki faza geçiş önerisi: **KOŞULLU EVET** — Şema, OpenAPI ve statik kontroller hazır; Faz 03'e geçmeden önce Docker PostgreSQL+PostGIS ayağa kaldırılıp `TEST_DATABASE_URL=... pytest` ile canlı migration doğrulaması yapılmalıdır.
