@@ -12,4 +12,9 @@ description: GitHub'a commit, branch ve faz bazlı sürüm kontrolü kuralları.
 - Commit öncesi `git status` ve `git diff` kontrolü yap; `.env`, secret, API key, OTP, PII veya geçici dosyaları kesinlikle stage/commit etme.
 - Küçük ve atomik commit'ler at; ilgili testler ve kabul kontrolleri geçmeden faz kapanış commit'i atma.
 - Faz tamamlandığında branch'i `git push -u origin phase/<XX>-<faz-adi>` ile push edip `main` için PR hazırla; kullanıcı onayı olmadan `main`'e merge etme.
+- Tüm GitHub push/fetch/pull işlemlerini tarayıcı otomasyonu (Chrome veya DevTools) ile değil, doğrudan terminaldeki Git CLI üzerinden gerçekleştir.
+- Her mantıksal geliştirme tamamlandığında değişiklikleri kontrol et (`git status`, `git diff`), ilgili testleri çalıştır, `.env`/hassas dosyaları hariç tut, commit et, mevcut branch'e push yap ve sonucu kullanıcıya bildir.
+- Mevcut branch yapısını ve commit geçmişini koru (`rebase`/`reset --hard`/`commit --amend` ile geçmiş değiştirme, force-push kullanma).
+- Push başarısız olursa hatayı analiz et; merge conflict durumunda kullanıcıya danış.
+- TLS güvenlik doğrulamasını (`http.sslVerify`) asla kapatma; başarılı olmayan işlemleri başarılı gösterme.
 
