@@ -6,7 +6,7 @@ Bu rehber yeni bir geliştiricinin Barber Platform çalışma alanını sıfırd
 
 | Bileşen | Sürüm | Tanım Dosyası |
 |---|---|---|
-| Python | `3.12.8` | `.python-version`, `backend/pyproject.toml` |
+| Python | `3.12` | `.python-version`, `backend/pyproject.toml` |
 | Node.js | `26.14.0` | `admin/.nvmrc`, `admin/package.json` |
 | Flutter / Dart | Flutter `3.27.4` / Dart `>=3.6.0 <4.0.0` | `mobile/.fvmrc`, `mobile/pubspec.yaml` |
 | PostgreSQL + PostGIS | `16` / `3.4` | `docker-compose.yml` |
