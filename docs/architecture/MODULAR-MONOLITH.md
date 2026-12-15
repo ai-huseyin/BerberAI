@@ -4,7 +4,7 @@ Bu doküman Faz 01–02 kapsamında oluşturulan repo iskeletini, 12 iş alanı 
 
 ## Üst Düzey Repo Yapısı
 
-- `backend/`: Python 3.12 + FastAPI backend, SQLAlchemy/Alembic şeması ve arka plan worker iskeleti
+- `backend/`: Python 3.12 + FastAPI backend, SQLAlchemy ve Alembic şeması, arka plan worker iskeleti
 - `mobile/`: Flutter mobil uygulama iskeleti (müşteri ve berber deneyimi)
 - `admin/`: Next.js (App Router, TypeScript) operasyon ve süper admin paneli iskeleti
 - `infra/`: Veritabanı başlangıç betikleri ve altyapı yapılandırmaları

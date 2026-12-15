@@ -1,0 +1,10 @@
+title = "Barber Platform Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "False positive in docs/architecture/MODULAR-MONOLITH.md ('FastAPI ... SQLAlchemy/Alembic') on Phase 02 merge commit"
+commits = [
+    "ce95e867a827fb96e104200522b822967378da22",
+]
