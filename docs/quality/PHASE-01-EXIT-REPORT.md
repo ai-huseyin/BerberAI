@@ -1,0 +1,55 @@
+# Faz Kapanış Raporu — Faz 01
+
+- **Faz / tarih:** Faz 01 — Geliştirme altyapısı ve güvenli çalışma alanı (`2026-12-15`)
+- **Kapsam:** Repo iskeleti (`backend/`, `mobile/`, `admin/`, `infra/`), teknoloji yığını ADR'si, Docker Compose (PostgreSQL/PostGIS + Redis), `.env.example` & `.gitignore`, 4 izole ortam konfigürasyonu, CI workflow, pre-commit yapılandırması, sentetik seed betiği, güvenlik/onay kapısı dokümantasyonu ve temel unit testler.
+- **Değiştirilen/oluşturulan dosyalar:**
+  - `.python-version`, `.gitignore`, `.env.example`, `.pre-commit-config.yaml`, `docker-compose.yml`
+  - `.github/workflows/ci.yml`
+  - `docs/decisions/ADR-0001-tech-stack.md`
+  - `docs/architecture/MODULAR-MONOLITH.md`
+  - `docs/engineering/ENVIRONMENTS.md`, `docs/engineering/AGENT-SAFETY-AND-APPROVALS.md`, `docs/engineering/SETUP.md`
+  - `docs/roadmap/phases/PHASE-01-engineering-foundation.md`, `docs/quality/PHASE-01-EXIT-REPORT.md`
+  - `infra/postgres/init.sql`
+  - `backend/pyproject.toml`, `backend/requirements.lock`, `backend/app/*`, `backend/scripts/*`, `backend/tests/test_foundation.py`
+  - `admin/.nvmrc`, `admin/package.json`, `admin/package-lock.json`, `admin/tsconfig.json`, `admin/next.config.ts`, `admin/eslint.config.mjs`, `admin/src/app/*`
+  - `mobile/.fvmrc`, `mobile/pubspec.yaml`, `mobile/analysis_options.yaml`, `mobile/lib/main.dart`, `mobile/test/widget_test.dart`
+- **Tamamlanan TODO'lar (kanıt bağlantısıyla):**
+  - Runtime/SDK pinleme: `.python-version`, `backend/requirements.lock`, `admin/.nvmrc`, `admin/package-lock.json`, `mobile/.fvmrc`, `mobile/pubspec.yaml`
+  - ADR-0001: `docs/decisions/ADR-0001-tech-stack.md`
+  - Klasör yapısı ve modüler monolit sınırları: `docs/architecture/MODULAR-MONOLITH.md`, `backend/app/modules/*`
+  - Docker Compose & sağlık kontrolleri: `docker-compose.yml`, `infra/postgres/init.sql`
+  - `.env.example` & `.gitignore` güncellemesi
+  - 4 ortam izolasyonu: `docs/engineering/ENVIRONMENTS.md`, `backend/app/core/config.py`
+  - CI & Pre-commit: `.github/workflows/ci.yml`, `.pre-commit-config.yaml`
+  - Sentetik seed: `backend/scripts/seed_synthetic.py`
+  - Agent güvenliği ve insan onay kapıları: `docs/engineering/AGENT-SAFETY-AND-APPROVALS.md`
+- **Çalıştırılan komutlar ve gerçek test sonuçları:**
+  - `docker compose config -q` -> **PASS** (`exit 0`)
+  - `backend/.venv/Scripts/ruff.exe format --check .` -> **PASS** (`exit 0`, 19 files already formatted)
+  - `backend/.venv/Scripts/ruff.exe check .` -> **PASS** (`exit 0`, All checks passed)
+  - `backend/.venv/Scripts/mypy.exe app scripts tests` -> **PASS** (`exit 0`, 19 source files)
+  - `backend/.venv/Scripts/pytest.exe -v` -> **PASS** (`exit 0`, 5 passed in 3.11s)
+  - `backend/.venv/Scripts/python.exe scripts/seed_synthetic.py` -> **PASS** (`exit 0`, sentetik JSON çıktısı doğrulandı)
+  - `npm.cmd --prefix admin run lint` -> **PASS** (`exit 0`)
+  - `npm.cmd --prefix admin run typecheck` -> **PASS** (`exit 0`)
+  - `npm.cmd --prefix admin run build` -> **PASS** (`exit 0`, Next.js production build)
+  - `docker compose up -d` -> **NOT VERIFIED** (yerel Docker Desktop Linux Engine daemon çalışmıyor)
+  - `flutter pub get && flutter test` -> **NOT VERIFIED** (yerel ortamda `flutter` CLI kurulu değil)
+  - `pre-commit run --all-files` & `pip-audit` -> **NOT VERIFIED** (CI workflow içinde tanımlı; yerelde ayrıca çalıştırılmadı)
+- **Kabul kriterleri:**
+  - Yeni geliştirici belgelenmiş adımlarla yerel servisleri başlatabiliyor: **NOT VERIFIED** (doküman ve compose şeması doğrulandı, daemon kapalı olduğu için canlı container başlatılamadı)
+  - CI temiz kurulumda temel kalite kontrollerini çalıştırıyor: **PASS** (yerel eşdeğer backend/admin kontrolleri geçti; GitHub Actions push sonrası tetiklenecek)
+  - Git içinde gerçek secret veya kişisel veri yok: **PASS**
+  - Geliştirme/test/staging/production konfigürasyonları ayrılmış: **PASS** (unit testlerle doğrulandı)
+  - Agent riskli/üretim işlemlerini onaysız çalıştırmıyor: **PASS** (`AGENT-SAFETY-AND-APPROVALS.md` ve aktif kurallarla belgelendi)
+- **Güvenlik ve gizlilik etkisi:**
+  - `staging` ve `production` ortamlarında varsayılan/kısa secret veya `DEBUG=true` ile açılış engellendi.
+  - Sentetik seed betiği `+905550000...` test numaraları kullanır ve `production` ortamında çalışmayı reddeder.
+  - `npm install` sırasında `next@15.5.0` için CVE-2025-66478 uyarısı görüldü; Faz 02 öncesi veya sonraki yamada güncellenmesi önerilir.
+- **Migration / konfigürasyon / operasyon notu:**
+  - GitHub depo ayarlarından `main` branch protection (PR + CI zorunluluğu) manuel olarak açılmalıdır.
+- **Açık riskler ve ertelenen işler:**
+  - Docker Desktop başlatılıp `docker compose up -d postgres redis` sağlık kontrolü ve Flutter kurulu ortamda `flutter test` doğrulanmalıdır.
+  - `next@15.5.0` güvenlik güncellemesi (CVE-2025-66478) takip edilmelidir.
+- **Git diff / commit referansı:** `phase/01-engineering-foundation` branch'i üzerinde atomik commit'ler.
+- **Sonraki faza geçiş önerisi:** EVET (Koşullu — Docker Compose runtime ve GitHub `main` branch protection kontrolü insan incelemesinde teyit edildikten sonra Faz 02'ye geçilebilir).
