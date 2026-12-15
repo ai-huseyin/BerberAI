@@ -1,0 +1,97 @@
+"""Reviews and review moderation models."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import RATE_TYPE, Base, TimestampMixin, utc_now
+
+
+class Review(Base, TimestampMixin):
+    """Customer review linked 1:1 to a completed booking."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (
+        CheckConstraint("rating >= 1 AND rating <= 5", name="review_rating_range"),
+        CheckConstraint(
+            "status IN ('pending_moderation', 'published', 'flagged_for_review', "
+            "'rejected', 'hidden')",
+            name="review_status_valid",
+        ),
+        Index("ix_reviews_shop_status_created", "shop_id", "status", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("shops.id", ondelete="RESTRICT"), nullable=False
+    )
+    booking_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("bookings.id", ondelete="RESTRICT"),
+        nullable=False,
+        unique=True,
+    )
+    customer_user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    staff_profile_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("staff_profiles.id", ondelete="RESTRICT"), nullable=False
+    )
+    rating: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    comment_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    author_pseudonym: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="pending_moderation",
+        server_default=text("'pending_moderation'"),
+    )
+
+
+class ReviewModeration(Base):
+    """NLP and human moderation audit history for a review."""
+
+    __tablename__ = "review_moderations"
+    __table_args__ = (
+        CheckConstraint(
+            "decision IN ('auto_approved', 'flagged', 'approved', 'rejected')",
+            name="review_moderation_decision",
+        ),
+        Index("ix_review_moderations_review_id", "review_id"),
+        Index("ix_review_moderations_shop_id", "shop_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("shops.id", ondelete="RESTRICT"), nullable=False
+    )
+    review_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("reviews.id", ondelete="CASCADE"), nullable=False
+    )
+    decision: Mapped[str] = mapped_column(String(24), nullable=False)
+    reason_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    nlp_score: Mapped[Decimal | None] = mapped_column(RATE_TYPE, nullable=True)
+    moderator_user_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
