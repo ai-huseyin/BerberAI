@@ -1,0 +1,39 @@
+"""Central registry importing all module ORM models for Alembic metadata discovery."""
+
+from app.modules.admin.models import AuditLog
+from app.modules.bookings.models import Booking, BookingItem
+from app.modules.identity.models import Consent, PlatformRole, User, UserIdentity
+from app.modules.notifications.models import Notification
+from app.modules.payments.models import LedgerEntry, Payment, Refund
+from app.modules.reviews.models import Review, ReviewModeration
+from app.modules.scheduling.models import Break, TimeOff, WorkingHour
+from app.modules.services.models import Service, StaffService
+from app.modules.shops.models import Shop, ShopMedia, ShopMembership, StaffProfile
+from app.modules.trust_loyalty.models import LoyaltyAccount, LoyaltyTransaction
+
+__all__ = [
+    "AuditLog",
+    "Booking",
+    "BookingItem",
+    "Break",
+    "Consent",
+    "LedgerEntry",
+    "LoyaltyAccount",
+    "LoyaltyTransaction",
+    "Notification",
+    "Payment",
+    "PlatformRole",
+    "Refund",
+    "Review",
+    "ReviewModeration",
+    "Service",
+    "Shop",
+    "ShopMedia",
+    "ShopMembership",
+    "StaffProfile",
+    "StaffService",
+    "TimeOff",
+    "User",
+    "UserIdentity",
+    "WorkingHour",
+]

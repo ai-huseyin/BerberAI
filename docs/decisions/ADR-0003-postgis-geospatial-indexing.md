@@ -1,0 +1,21 @@
+# ADR-0003: PostGIS Mekânsal Veri Türü ve İndeksleme Stratejisi
+
+- Durum: Kabul
+- Tarih: 2026-12-15
+- Bağlam: Müşteriler konum izni verdiğinde yakındaki berber salonlarını mesafeye göre sıralı listeleyebilmeli ve belirli bir yarıçap (ör. 1 km, 5 km, 10 km) içinde filtreleyebilmelidir. Konum izni reddedildiğinde ise il/ilçe bazlı geri dönüş (fallback) çalışmalıdır.
+- Karar:
+  - **Veri Türü:** `shops.location` sütunu PostgreSQL + PostGIS üzerinde `geography(Point, 4326)` olarak tanımlanır (WGS84 enlem/boylam, SRID 4326).
+  - **Mekânsal İndeks:** `shops.location` üzerinde `GiST` indeksi (`CREATE INDEX idx_shops_location_gist ON shops USING GIST (location)`) oluşturulur.
+  - **Mesafe Sorguları:** Yarıçap aramaları `ST_DWithin(location, ST_SetSRID(ST_MakePoint(:lon, :lat), 4326)::geography, :radius_meters)` ve mesafe hesaplaması `ST_Distance(...)` ile yapılır (sonuç metre cinsindendir).
+  - **Konum İzni Olmayan Senaryo:** `shops.city` ve `shops.district` sütunları üzerinde B-tree bileşik indeksi (`(city, district, status)`) tutulur.
+  - **Koordinat Doğrulaması:** API katmanında `latitude` `[-90, 90]`, `longitude` `[-180, 180]` aralığında doğrulanır; PostGIS `Point(lon, lat)` sırasıyla kaydedilir.
+- Alternatifler:
+  - *`geometry(Point, 4326)`:* Derece bazlı hesaplama yapar; Türkiye genelinde farklı enlemlerde metre/km mesafesi ve yarıçap aramaları için ek projeksiyon (`ST_Transform` / UTM) gerektirir.
+  - *Düz `DECIMAL` lat/lon sütunları + Haversine formülü:* İndeks destekli bounding-box ve `ST_DWithin` performansını ve doğruluğunu yakalamak için ekstra uygulama kodu gerektirir.
+- Gerekçe:
+  - `geography(Point, 4326)` dünya küresi üzerinde doğrudan metre cinsinden doğru mesafe hesaplar ve `GiST` indeksi ile yüksek okuma performansı sunar.
+- Sonuçlar:
+  - **Performans:** 100k+ salon kaydında dahi milisaniye seviyesinde yarıçap araması.
+  - **Bağımlılık:** `postgis` eklentisi Docker (`postgis/postgis:16-3.4-alpine`) ve üretim PostgreSQL kurulumunda zorunludur.
+- Gözden geçirme tetikleyicisi:
+  - Küresel çoklu bölge (multi-region) harita tile/poligon analizleri gerekirse mekânsal indeksleme ve cache katmanı (Redis Geo / read-replica) yeniden değerlendirilir.

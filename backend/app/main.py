@@ -2,6 +2,8 @@
 
 from fastapi import FastAPI
 
+from app.api.v1.router import api_v1_router
+from app.core.api_standards import register_api_standards
 from app.core.config import get_settings
 
 
@@ -11,8 +13,11 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Barber Platform API",
         version="0.1.0",
+        description="Barber Platform modular monolith REST API (/api/v1).",
         debug=settings.debug,
     )
+    register_api_standards(app)
+    app.include_router(api_v1_router)
 
     @app.get("/health", tags=["system"])
     def health() -> dict[str, str]:
