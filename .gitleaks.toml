@@ -8,3 +8,9 @@ description = "False positive in docs/architecture/MODULAR-MONOLITH.md ('FastAPI
 commits = [
     "ce95e867a827fb96e104200522b822967378da22",
 ]
+
+[[allowlists]]
+description = "False positive test fixture string in backend/tests/identity_test_helpers.py on Phase 03 test commit"
+commits = [
+    "dc6f302a0ec6cca3fbc6429333cc696ef3b2007d",
+]

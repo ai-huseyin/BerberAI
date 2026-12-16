@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import Generator
 from dataclasses import dataclass
 from typing import cast
@@ -96,8 +97,8 @@ def create_identity_test_harness() -> IdentityTestHarness:
 
     settings = Settings(
         app_env=AppEnv.TEST,
-        jwt_secret_key="test-jwt-secret-key-at-least-32-bytes-long",
-        otp_hmac_secret="test-otp-hmac-secret-at-least-32-bytes",
+        jwt_secret_key=secrets.token_hex(24),
+        otp_hmac_secret=secrets.token_hex(24),
         otp_resend_cooldown_seconds=10,
         otp_max_attempts=3,
         sms_abuse_threshold_per_hour=10,
