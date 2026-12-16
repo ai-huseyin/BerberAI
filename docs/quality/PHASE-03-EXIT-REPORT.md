@@ -1,0 +1,42 @@
+# Faz Kapanış Raporu — Faz 03
+
+- Faz / tarih: Faz 03 — Kimlik doğrulama ve erişim kontrolü / 2026-12-16
+- Kapsam: E.164 telefon normalizasyonu, hashli/tek kullanımlık SMS OTP, çok boyutlu rate limiting ve SMS abuse alarmı, Google/Apple OIDC (state/nonce/PKCE/güvenli bağlama), Argon2id parola özetleme, kısa ömürlü JWT + refresh token rotation & reuse detection, cihaz oturum yönetimi, TOTP MFA + step-up doğrulama, sunucu taraflı RBAC + `shop_id` tenant izolasyonu, BOLA/IDOR koruması, hesap kurtarma/telefon değiştirme/KVKK silme-anonimleştirme akışları ve mobil Keychain/Keystore token depolama soyutlaması.
+- Değiştirilen/oluşturulan dosyalar:
+  - Backend Modelleri & Migration: `backend/app/modules/identity/models.py`, `backend/app/db/models.py`, `backend/alembic/versions/0002_phase03_identity_access.py`, `backend/app/core/config.py`, `backend/pyproject.toml`, `backend/requirements.lock`
+  - Identity Modülü: `backend/app/modules/identity/security.py`, `backend/app/modules/identity/rate_limit.py`, `backend/app/modules/identity/sms.py`, `backend/app/modules/identity/oidc.py`, `backend/app/modules/identity/schemas.py`, `backend/app/modules/identity/service.py`, `backend/app/modules/identity/dependencies.py`, `backend/app/modules/identity/router.py`, `backend/app/api/v1/router.py`
+  - Testler: `backend/tests/identity_test_helpers.py`, `backend/tests/test_identity_auth.py`, `backend/tests/test_rbac_and_idor.py`
+  - Mobil & Dokümantasyon: `mobile/pubspec.yaml`, `mobile/lib/core/auth/secure_token_storage.dart`, `mobile/test/secure_token_storage_test.dart`, `docs/architecture/KVKK-RETENTION-POLICY.md`, `docs/architecture/openapi.json`, `docs/roadmap/phases/PHASE-03-identity-access.md`, `docs/quality/PHASE-03-EXIT-REPORT.md`
+- Tamamlanan TODO'lar (kanıt bağlantısıyla):
+  - E.164 normalizasyon, hashli OTP, tek kullanım, deneme limiti, süre aşımı, cooldown: `backend/app/modules/identity/security.py`, `service.py`, `test_identity_auth.py`
+  - IP/telefon/cihaz/hesap rate limit & SMS abuse alarmı: `backend/app/modules/identity/rate_limit.py`, `test_otp_rate_limits_and_sms_abuse_alert`
+  - Google/Apple OIDC state, nonce, PKCE S256 ve güvenli hesap bağlama: `backend/app/modules/identity/oidc.py`, `service.py`, `test_oidc_pkce_state_nonce_and_safe_linking`
+  - Kısa ömürlü access token, refresh rotation, reuse detection, revoke ve oturum listesi: `backend/app/modules/identity/service.py`, `test_refresh_rotation_reuse_detection_and_session_revocation`
+  - Mobil iOS Keychain / Android Keystore güvenli token deposu: `mobile/lib/core/auth/secure_token_storage.dart`, `mobile/test/secure_token_storage_test.dart` (Flutter CLI yokluğu nedeniyle çalıştırma NOT VERIFIED)
+  - Argon2id parola özetleme ve bilgi sızdırmayan hata yanıtları: `security.py`, `test_argon2id_password_and_non_leaky_errors`
+  - Platform admini & işletme sahibi MFA + step-up doğrulama: `dependencies.py`, `router.py`, `test_mfa_enrollment_and_step_up_flow`, `test_role_permission_matrix_and_tenant_isolation`
+  - Sunucu taraflı RBAC, `shop_id` tenant izolasyonu ve BOLA/IDOR testleri: `dependencies.py`, `test_rbac_and_idor.py`
+  - Hesap kurtarma, telefon değiştirme, KVKK hesap silme/anonimleştirme ve saklama politikası: `service.py`, `docs/architecture/KVKK-RETENTION-POLICY.md`, `test_account_recovery_phone_change_and_kvkk_deletion`
+- Çalıştırılan komutlar ve gerçek test sonuçları:
+  - `.\.venv\Scripts\python.exe -m ruff format --check .` -> **PASS** (`54 files already formatted`)
+  - `.\.venv\Scripts\python.exe -m ruff check .` -> **PASS** (`All checks passed!`)
+  - `.\.venv\Scripts\python.exe -m mypy app scripts tests` -> **PASS** (`Success: no issues found in 51 source files`)
+  - `.\.venv\Scripts\python.exe -m pytest -v` -> **24 passed, 1 skipped** (`test_alembic_online_upgrade_downgrade_when_postgres_available` `TEST_DATABASE_URL` tanımlı olmadığı için atlandı)
+  - `flutter test` -> **NOT VERIFIED** (lokal ortamda `flutter` CLI kurulu değil)
+- Kabul kriterleri:
+  - OTP tekrar kullanılamıyor ve brute force/rate abuse testleri geçiyor: **PASS**
+  - Access/refresh token lifecycle ve iptal testleri geçiyor: **PASS**
+  - Rol ve tenant dışı erişim testleri reddediliyor: **PASS**
+  - Admin MFA aktif ve hassas işlem doğrulaması var: **PASS**
+  - Hesap silme/kurtarma akışları uçtan uca test edilmiş: **PASS**
+- Güvenlik ve gizlilik etkisi:
+  - OTP kodları ve refresh tokenlar HMAC-SHA256 özetli saklanır; ham OTP/parola/token loglanmaz.
+  - Refresh token tekrar kullanımı tespit edildiğinde tüm oturum ailesi (`token_family_id`) otomatik iptal edilir.
+  - KVKK hesap silme akışı `users` profilini anonimleştirir, `user_identities`/`user_credentials`/`mfa_enrollments` kayıtlarını siler, finansal/denetim kayıtlarını kişisel profilden ayrıştırır.
+- Migration / konfigürasyon / operasyon notu:
+  - Yeni bağımlılık `argon2-cffi>=23.1.0,<26.0.0` `backend/pyproject.toml` ve `backend/requirements.lock` içine eklendi.
+  - Alembic `0002_phase03_identity_access` migration'ı 7 yeni kimlik/oturum tablosu ekler.
+- Açık riskler ve ertelenen işler:
+  - Canlı PostgreSQL + PostGIS konteynerinde `0001` ve `0002` migration'larının online çalıştırılması (`TEST_DATABASE_URL`) ve `flutter test` çalıştırılması CI / Flutter kurulu ortamda doğrulanmalıdır.
+- Git diff / commit referansı: `phase/03-identity-access` branch'i üzerinde atomik faz commit'leri ile `origin/phase/03-identity-access` adresine push edildi.
+- Sonraki faza geçiş önerisi: **EVET** — Faz 03 backend Auth API, RBAC, MFA, oturum ve hesap yaşam döngüsü kontrolleri tüm testlerle doğrulandı; Faz 04 (`shops` & `staff`) geliştirilebilir.

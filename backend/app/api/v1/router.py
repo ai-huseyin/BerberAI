@@ -15,6 +15,7 @@ from app.core.api_standards import (
     MoneyAmount,
     PaginatedResponse,
 )
+from app.modules.identity.router import auth_router
 
 api_v1_router = APIRouter(
     prefix="/api/v1",
@@ -28,6 +29,7 @@ api_v1_router = APIRouter(
         500: {"model": ErrorEnvelope, "description": "Internal server error"},
     },
 )
+api_v1_router.include_router(auth_router)
 
 
 class BusinessModel(StrEnum):
