@@ -14,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Numeric,
     SmallInteger,
     String,
     Text,
@@ -36,12 +37,17 @@ class Shop(Base, TimestampMixin):
             name="shop_business_model",
         ),
         CheckConstraint(
-            "approval_status IN ('pending_review', 'approved', 'rejected', 'suspended')",
+            "approval_status IN "
+            "('draft', 'pending_review', 'approved', 'rejected', 'suspended', 'closed')",
             name="shop_approval_status",
         ),
         CheckConstraint(
             "booking_approval_mode IN ('auto', 'manual')",
             name="shop_booking_approval_mode",
+        ),
+        CheckConstraint(
+            "location_source IN ('gps', 'manual_pin', 'manual_address')",
+            name="shop_location_source",
         ),
         CheckConstraint("default_buffer_minutes >= 0", name="shop_default_buffer_nonneg"),
         Index("ix_shops_city_district_status", "city", "district", "approval_status"),
@@ -64,8 +70,8 @@ class Shop(Base, TimestampMixin):
     approval_status: Mapped[str] = mapped_column(
         String(24),
         nullable=False,
-        default="pending_review",
-        server_default=text("'pending_review'"),
+        default="draft",
+        server_default=text("'draft'"),
     )
     booking_approval_mode: Mapped[str] = mapped_column(
         String(16), nullable=False, default="auto", server_default=text("'auto'")
@@ -82,6 +88,16 @@ class Shop(Base, TimestampMixin):
     address_line: Mapped[str] = mapped_column(String(320), nullable=False)
     city: Mapped[str] = mapped_column(String(80), nullable=False)
     district: Mapped[str] = mapped_column(String(80), nullable=False)
+    contact_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    location_source: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="manual_address",
+        server_default=text("'manual_address'"),
+    )
     location: Mapped[Any | None] = mapped_column(
         Geography(geometry_type="POINT", srid=4326, spatial_index=False),
         nullable=True,
@@ -195,3 +211,73 @@ class ShopMedia(Base):
         default=utc_now,
         server_default=text("CURRENT_TIMESTAMP"),
     )
+
+
+class StaffInvitation(Base):
+    """Single-use, time-limited invitation for a user to join a shop as manager or staff."""
+
+    __tablename__ = "staff_invitations"
+    __table_args__ = (
+        CheckConstraint("role IN ('manager', 'staff')", name="staff_invitation_role"),
+        Index("ix_staff_invitations_shop_created", "shop_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False
+    )
+    invited_by_user_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    role: Mapped[str] = mapped_column(String(24), nullable=False)
+    target_phone_hash: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    masked_phone: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    token_hash: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    accepted_by_user_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+
+
+class ShopReport(Base, TimestampMixin):
+    """User-submitted report for fake or inaccurate shop profiles."""
+
+    __tablename__ = "shop_reports"
+    __table_args__ = (
+        CheckConstraint(
+            "reason IN "
+            "('fake_shop', 'wrong_address', 'wrong_contact', 'inappropriate_content', 'other')",
+            name="shop_report_reason",
+        ),
+        CheckConstraint(
+            "status IN ('open', 'under_review', 'resolved_action_taken', 'dismissed')",
+            name="shop_report_status",
+        ),
+        Index("ix_shop_reports_shop_status", "shop_id", "status"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False
+    )
+    reporter_user_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    reason: Mapped[str] = mapped_column(String(40), nullable=False)
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="open", server_default=text("'open'")
+    )
+    reviewed_by_user_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

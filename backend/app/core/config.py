@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://localhost:6379/0")
     jwt_secret_key: str = Field(default="dev-only-not-for-production")
     otp_hmac_secret: str = Field(default="dev-only-otp-hmac-secret")
+    media_signing_secret: str = Field(default="dev-only-media-signing-secret")
     access_token_ttl_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_ttl_days: int = Field(default=30, ge=1, le=90)
     otp_ttl_seconds: int = Field(default=300, ge=60, le=900)
@@ -44,6 +45,10 @@ class Settings(BaseSettings):
     otp_max_attempts: int = Field(default=5, ge=1, le=10)
     step_up_ttl_seconds: int = Field(default=600, ge=60, le=1800)
     sms_abuse_threshold_per_hour: int = Field(default=100, ge=1)
+    media_max_image_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
+    media_max_doc_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    media_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=86400)
+    staff_invite_ttl_hours: int = Field(default=72, ge=1, le=720)
     oidc_google_client_id: str = Field(default="barber-platform-google-dev")
     oidc_apple_client_id: str = Field(default="com.barberplatform.app")
 
@@ -56,6 +61,7 @@ class Settings(BaseSettings):
             for secret_name, secret_val in (
                 ("jwt_secret_key", self.jwt_secret_key),
                 ("otp_hmac_secret", self.otp_hmac_secret),
+                ("media_signing_secret", self.media_signing_secret),
             ):
                 if secret_val.startswith(_INSECURE_SECRET_PREFIXES) or len(secret_val) < 32:
                     raise ValueError(
