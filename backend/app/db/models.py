@@ -2,7 +2,19 @@
 
 from app.modules.admin.models import AuditLog
 from app.modules.bookings.models import Booking, BookingItem
-from app.modules.identity.models import Consent, PlatformRole, User, UserIdentity
+from app.modules.identity.models import (
+    AccountDeletionRequest,
+    Consent,
+    MfaEnrollment,
+    OidcAuthState,
+    OtpChallenge,
+    PlatformRole,
+    RotatedRefreshToken,
+    User,
+    UserCredential,
+    UserIdentity,
+    UserSession,
+)
 from app.modules.notifications.models import Notification
 from app.modules.payments.models import LedgerEntry, Payment, Refund
 from app.modules.reviews.models import Review, ReviewModeration
@@ -12,6 +24,7 @@ from app.modules.shops.models import Shop, ShopMedia, ShopMembership, StaffProfi
 from app.modules.trust_loyalty.models import LoyaltyAccount, LoyaltyTransaction
 
 __all__ = [
+    "AccountDeletionRequest",
     "AuditLog",
     "Booking",
     "BookingItem",
@@ -20,12 +33,16 @@ __all__ = [
     "LedgerEntry",
     "LoyaltyAccount",
     "LoyaltyTransaction",
+    "MfaEnrollment",
     "Notification",
+    "OidcAuthState",
+    "OtpChallenge",
     "Payment",
     "PlatformRole",
     "Refund",
     "Review",
     "ReviewModeration",
+    "RotatedRefreshToken",
     "Service",
     "Shop",
     "ShopMedia",
@@ -34,6 +51,8 @@ __all__ = [
     "StaffService",
     "TimeOff",
     "User",
+    "UserCredential",
     "UserIdentity",
+    "UserSession",
     "WorkingHour",
 ]

@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://localhost:6379/0")
     jwt_secret_key: str = Field(default="dev-only-not-for-production")
     otp_hmac_secret: str = Field(default="dev-only-otp-hmac-secret")
+    access_token_ttl_minutes: int = Field(default=15, ge=1, le=60)
+    refresh_token_ttl_days: int = Field(default=30, ge=1, le=90)
+    otp_ttl_seconds: int = Field(default=300, ge=60, le=900)
+    otp_resend_cooldown_seconds: int = Field(default=60, ge=10, le=300)
+    otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    step_up_ttl_seconds: int = Field(default=600, ge=60, le=1800)
+    sms_abuse_threshold_per_hour: int = Field(default=100, ge=1)
+    oidc_google_client_id: str = Field(default="barber-platform-google-dev")
+    oidc_apple_client_id: str = Field(default="com.barberplatform.app")
 
     @model_validator(mode="after")
     def validate_non_dev_safety(self) -> "Settings":
