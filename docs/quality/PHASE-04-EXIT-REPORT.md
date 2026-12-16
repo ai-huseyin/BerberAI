@@ -1,0 +1,57 @@
+# Faz Kapanış Raporu
+
+- **Faz / tarih:** Faz 04 — İşletme ve çalışan yönetimi (`2026-12-16`)
+- **Kapsam:** İşletme oluşturma/durum yaşam döngüsü (`draft`/`pending_review`/`approved`/`rejected`/`suspended`/`closed`), GPS/manuel pin/manuel adres konum yönetimi, güvenli medya yükleme (magic-byte/MIME doğrulama, boyut sınırı, zararlı içerik taraması, JPEG/PNG/WebP EXIF/GPS temizliği, SQL dışı object storage ve HMAC-SHA256 imzalı URL), tek kullanımlık ve süreli çalışan daveti, `owner`/`manager`/`staff` izin matrisi, çoklu işletme üyeliği, ayrılma/askıya alma, MFA step-up ile sahiplik devri ve işletme kapatma, sahte/yanlış profil bildirimi ve admin inceleme akışı, halka açık dükkan profili veri izolasyonu, admin/mobil ekranlar.
+- **Değiştirilen/oluşturulan dosyalar:**
+  - `backend/app/core/config.py`
+  - `backend/app/db/models.py`
+  - `backend/app/modules/shops/models.py`
+  - `backend/app/modules/shops/permissions.py`
+  - `backend/app/modules/shops/media.py`
+  - `backend/app/modules/shops/schemas.py`
+  - `backend/app/modules/shops/service.py`
+  - `backend/app/modules/shops/router.py`
+  - `backend/app/api/v1/router.py`
+  - `backend/alembic/versions/0003_phase04_shops_staff.py`
+  - `backend/tests/test_foundation.py`
+  - `backend/tests/test_schema_and_migrations.py`
+  - `backend/tests/test_api_standards.py`
+  - `backend/tests/test_shop_media.py`
+  - `backend/tests/test_shops_and_staff.py`
+  - `docs/architecture/openapi.json`
+  - `admin/src/app/page.tsx`
+  - `admin/src/app/shops/page.tsx`
+  - `mobile/lib/features/shops/shop_management_screen.dart`
+  - `mobile/test/shop_management_screen_test.dart`
+  - `docs/roadmap/phases/PHASE-04-shops-staff.md`
+  - `docs/quality/PHASE-04-EXIT-REPORT.md`
+- **Tamamlanan TODO'lar (kanıt bağlantısıyla):**
+  - İşletme yaşam döngüsü, sahiplik ve konum/GPS fallback: `backend/app/modules/shops/service.py`, `backend/tests/test_shops_and_staff.py`
+  - Güvenli medya doğrulama, EXIF/GPS temizliği, object storage ve imzalı URL: `backend/app/modules/shops/media.py`, `backend/tests/test_shop_media.py`
+  - Tek kullanımlık/süreli davet, izin matrisi, çoklu işletme, ayrılma/askıya alma, sahiplik devri, kapatma, raporlama/admin inceleme ve halka açık alan izolasyonu: `backend/app/modules/shops/permissions.py`, `backend/app/modules/shops/router.py`, `backend/tests/test_shops_and_staff.py`
+  - Admin ve mobil ekranlar: `admin/src/app/shops/page.tsx`, `mobile/lib/features/shops/shop_management_screen.dart`
+- **Çalıştırılan komutlar ve gerçek test sonuçları:**
+  - `cd backend; .\.venv\Scripts\ruff.exe format --check .` -> PASS (`62 files already formatted`)
+  - `cd backend; .\.venv\Scripts\ruff.exe check .` -> PASS (`All checks passed!`)
+  - `cd backend; .\.venv\Scripts\mypy.exe app scripts tests` -> PASS (`Success: no issues found in 58 source files`)
+  - `cd backend; .\.venv\Scripts\python.exe -m pytest -v` -> PASS (`30 passed, 1 skipped`; atlanan test: `test_alembic_online_upgrade_downgrade_when_postgres_available` yerel Postgres bağlantısı olmadığı için skip)
+  - `cd admin; npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build` -> PASS (`eslint`, `tsc --noEmit`, `next build` başarılı)
+  - `flutter test` -> NOT VERIFIED (bu makinede `flutter` CLI kurulu değil)
+- **Kabul kriterleri:**
+  - Owner yalnızca kendi işletmesini ve yetkili çalışanlarını yönetebiliyor: **PASS**
+  - Çalışan daveti tek kullanımlık ve süreli: **PASS**
+  - Fotoğraf yükleme kontrolleri ve EXIF temizliği test edilmiş: **PASS**
+  - Başka işletmenin çalışanı veya profili değiştirilemiyor: **PASS**
+- **Güvenlik ve gizlilik etkisi:**
+  - `media_signing_secret` staging/production başlangıç doğrulamasına eklendi.
+  - Yüklenen fotoğraflar binary olarak SQL'e yazılmaz; magic-byte/MIME eşleşmesi, EICAR/script/executable taraması ve EXIF/GPS segment temizliği uygulanır; `verification_doc` her zaman `is_public=False` zorlanır.
+  - Halka açık dükkan uç noktaları `owner_user_id`, `commission_rate`, `verification_doc` ve pasif/ayrılmış personeli sızdırmaz.
+  - Sahiplik devri ve işletme kapatma işlemleri `owner` MFA step-up ve `audit_logs` kaydı gerektirir.
+- **Migration / konfigürasyon / operasyon notu:**
+  - Yeni migration: `0003_phase04_shops_staff` (`shops` konum/iletişim sütunları ve `staff_invitations`, `shop_reports` tabloları).
+  - Staging/production ortamlarında `MEDIA_SIGNING_SECRET` (en az 32 karakter, placeholder olmayan) tanımlanmalıdır.
+- **Açık riskler ve ertelenen işler:**
+  - Canlı PostgreSQL/PostGIS üzerinde online migration testi (`test_alembic_online_upgrade_downgrade_when_postgres_available`) ve Flutter widget testi (`mobile/test/shop_management_screen_test.dart`) yerel araç eksikliği nedeniyle **NOT VERIFIED** durumundadır; CI/PostGIS ve Flutter ortamında doğrulanmalıdır.
+  - Production ortamında `InMemoryObjectStorage` yerine S3/MinIO `ObjectStorage` adaptörü bağlanmalıdır.
+- **Git diff / commit referansı:** `phase/04-shops-staff` branch'i üzerinde `1da59df`, `2a02e7e`, `9bdce12`, `e7e9043` ve kapanış commit'i.
+- **Sonraki faza geçiş önerisi:** **EVET** — Faz 04 tüm backend kabul kriterleri, lint/typecheck/test ve admin build kontrolleri geçmiştir; insan incelemesi ve `main` merge onayı sonrasında Faz 05'e (`services-scheduling`) geçilebilir.

@@ -20,7 +20,14 @@ from app.modules.payments.models import LedgerEntry, Payment, Refund
 from app.modules.reviews.models import Review, ReviewModeration
 from app.modules.scheduling.models import Break, TimeOff, WorkingHour
 from app.modules.services.models import Service, StaffService
-from app.modules.shops.models import Shop, ShopMedia, ShopMembership, StaffProfile
+from app.modules.shops.models import (
+    Shop,
+    ShopMedia,
+    ShopMembership,
+    ShopReport,
+    StaffInvitation,
+    StaffProfile,
+)
 from app.modules.trust_loyalty.models import LoyaltyAccount, LoyaltyTransaction
 
 __all__ = [
@@ -47,6 +54,8 @@ __all__ = [
     "Shop",
     "ShopMedia",
     "ShopMembership",
+    "ShopReport",
+    "StaffInvitation",
     "StaffProfile",
     "StaffService",
     "TimeOff",

@@ -50,6 +50,7 @@ def test_non_dev_environments_accept_strong_secrets() -> None:
         debug=False,
         jwt_secret_key=strong_secret,
         otp_hmac_secret=strong_secret,
+        media_signing_secret=strong_secret,
     )
     assert settings.app_env == AppEnv.STAGING
 

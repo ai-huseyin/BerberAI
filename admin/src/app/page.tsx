@@ -1,8 +1,13 @@
+import Link from "next/link";
+
 export default function HomePage() {
   return (
-    <main>
+    <main style={{ padding: "2rem", fontFamily: "system-ui, sans-serif" }}>
       <h1>Barber Platform Admin</h1>
-      <p>Phase 01 engineering foundation placeholder.</p>
+      <p>Moderation and operations console.</p>
+      <nav style={{ marginTop: "1rem" }}>
+        <Link href="/shops">Shop Approval &amp; Report Moderation</Link>
+      </nav>
     </main>
   );
 }

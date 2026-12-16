@@ -22,6 +22,8 @@ EXPECTED_TABLES = {
     "shop_memberships",
     "staff_profiles",
     "shop_media",
+    "staff_invitations",
+    "shop_reports",
     "services",
     "staff_services",
     "working_hours",
@@ -44,6 +46,8 @@ SHOP_SCOPED_TABLES = {
     "shop_memberships",
     "staff_profiles",
     "shop_media",
+    "staff_invitations",
+    "shop_reports",
     "services",
     "staff_services",
     "working_hours",
@@ -98,6 +102,8 @@ def test_alembic_offline_upgrade_and_downgrade_sql() -> None:
     assert "CREATE EXTENSION IF NOT EXISTS postgis" in upgrade_sql
     assert "CREATE EXTENSION IF NOT EXISTS btree_gist" in upgrade_sql
     assert "CREATE TABLE bookings" in upgrade_sql
+    assert "CREATE TABLE staff_invitations" in upgrade_sql
+    assert "CREATE TABLE shop_reports" in upgrade_sql
     assert "ex_bookings_no_overlap" in upgrade_sql
     assert "ix_shops_location_gist" in upgrade_sql
     assert "prevent_append_only_mutation" in upgrade_sql

@@ -51,7 +51,15 @@ def test_standard_error_envelope_on_404_and_validation_error() -> None:
 
 def test_app_api_error_envelope_for_contract_placeholder() -> None:
     client = TestClient(create_app())
-    res = client.get("/api/v1/shops", headers={CORRELATION_ID_HEADER: "cid-501"})
+    res = client.post(
+        "/api/v1/bookings",
+        json={
+            "shop_id": "00000000-0000-0000-0000-000000000001",
+            "service_ids": ["00000000-0000-0000-0000-000000000002"],
+            "start_at": "2026-12-20T10:00:00Z",
+        },
+        headers={CORRELATION_ID_HEADER: "cid-501", "Idempotency-Key": "test-key-1"},
+    )
     assert res.status_code == 501
     body = res.json()
     assert body["error"]["code"] == "NOT_IMPLEMENTED"
