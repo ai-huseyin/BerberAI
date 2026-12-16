@@ -6,16 +6,16 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from fastapi import APIRouter, Header, Query, status
+from fastapi import APIRouter, Header, status
 from pydantic import BaseModel, Field
 
 from app.core.api_standards import (
     AppAPIError,
     ErrorEnvelope,
     MoneyAmount,
-    PaginatedResponse,
 )
 from app.modules.identity.router import auth_router
+from app.modules.shops.router import admin_shops_router, media_router, shops_router
 
 api_v1_router = APIRouter(
     prefix="/api/v1",
@@ -30,6 +30,9 @@ api_v1_router = APIRouter(
     },
 )
 api_v1_router.include_router(auth_router)
+api_v1_router.include_router(shops_router)
+api_v1_router.include_router(media_router)
+api_v1_router.include_router(admin_shops_router)
 
 
 class BusinessModel(StrEnum):
@@ -136,27 +139,6 @@ def get_contract_metadata() -> ContractMetaResponse:
     return ContractMetaResponse(
         booking_states=list(BookingStatus),
         payment_states=list(PaymentStatus),
-    )
-
-
-@api_v1_router.get(
-    "/shops",
-    tags=["shops"],
-    response_model=PaginatedResponse[ShopSummaryContract],
-    summary="List approved shops (Phase 04 implementation)",
-)
-def list_shops_contract(
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=100),
-    city: str | None = Query(default=None, max_length=80),
-    sort: str | None = Query(default=None, max_length=80),
-) -> PaginatedResponse[ShopSummaryContract]:
-    """Contract placeholder until Phase 04 shops module is implemented."""
-    _ = (page, page_size, city, sort)
-    raise AppAPIError(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        code="NOT_IMPLEMENTED",
-        message="Shops listing endpoint will be implemented in Phase 04.",
     )
 
 
