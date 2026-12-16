@@ -214,9 +214,7 @@ class UserSession(Base):
     user_agent: Mapped[str | None] = mapped_column(String(256), nullable=True)
     token_family_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
     refresh_token_hash: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
-    mfa_verified_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_used_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

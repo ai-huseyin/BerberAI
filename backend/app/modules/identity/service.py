@@ -173,9 +173,7 @@ class IdentityService:
         now: datetime | None = None,
     ) -> OtpChallenge:
         current = now or datetime.now(UTC)
-        challenge = self._db.scalar(
-            select(OtpChallenge).where(OtpChallenge.id == challenge_id)
-        )
+        challenge = self._db.scalar(select(OtpChallenge).where(OtpChallenge.id == challenge_id))
         if (
             challenge is None
             or challenge.purpose != expected_purpose.value
@@ -201,9 +199,7 @@ class IdentityService:
                 message="Maximum verification attempts exceeded.",
             )
 
-        expected_hash = hmac_hash(
-            self._settings.otp_hmac_secret, f"{challenge.phone_hash}:{code}"
-        )
+        expected_hash = hmac_hash(self._settings.otp_hmac_secret, f"{challenge.phone_hash}:{code}")
         if not constant_time_equals(expected_hash, challenge.code_hash):
             challenge.attempts_used += 1
             self._db.commit()
@@ -281,13 +277,9 @@ class IdentityService:
     def set_password(self, *, user_id: UUID, password: str, now: datetime | None = None) -> None:
         current = now or datetime.now(UTC)
         pw_hash = hash_password(password)
-        existing = self._db.scalar(
-            select(UserCredential).where(UserCredential.user_id == user_id)
-        )
+        existing = self._db.scalar(select(UserCredential).where(UserCredential.user_id == user_id))
         if existing is None:
-            self._db.add(
-                UserCredential(user_id=user_id, password_hash=pw_hash, updated_at=current)
-            )
+            self._db.add(UserCredential(user_id=user_id, password_hash=pw_hash, updated_at=current))
         else:
             existing.password_hash = pw_hash
             existing.updated_at = current
@@ -446,9 +438,7 @@ class IdentityService:
                 message="Invalid or expired OIDC state.",
             )
 
-        if not constant_time_equals(
-            compute_pkce_s256(code_verifier), auth_state.code_challenge
-        ):
+        if not constant_time_equals(compute_pkce_s256(code_verifier), auth_state.code_challenge):
             raise AppAPIError(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 code="INVALID_PKCE",
@@ -742,9 +732,7 @@ class IdentityService:
         recovery_codes = [generate_opaque_token(6) for _ in range(8)]
         hashes = [hmac_hash(self._settings.otp_hmac_secret, c) for c in recovery_codes]
 
-        existing = self._db.scalar(
-            select(MfaEnrollment).where(MfaEnrollment.user_id == user_id)
-        )
+        existing = self._db.scalar(select(MfaEnrollment).where(MfaEnrollment.user_id == user_id))
         if existing is None:
             self._db.add(
                 MfaEnrollment(
@@ -779,9 +767,7 @@ class IdentityService:
         now: datetime | None = None,
     ) -> StepUpResponse:
         current = now or datetime.now(UTC)
-        enrollment = self._db.scalar(
-            select(MfaEnrollment).where(MfaEnrollment.user_id == user_id)
-        )
+        enrollment = self._db.scalar(select(MfaEnrollment).where(MfaEnrollment.user_id == user_id))
         if enrollment is None or (not activate and not enrollment.is_active):
             raise AppAPIError(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -967,9 +953,7 @@ class IdentityService:
 
         if new_password is not None:
             pw_hash = hash_password(new_password)
-            cred = self._db.scalar(
-                select(UserCredential).where(UserCredential.user_id == user.id)
-            )
+            cred = self._db.scalar(select(UserCredential).where(UserCredential.user_id == user.id))
             if cred is None:
                 self._db.add(
                     UserCredential(user_id=user.id, password_hash=pw_hash, updated_at=current)

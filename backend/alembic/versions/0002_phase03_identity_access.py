@@ -173,7 +173,9 @@ def upgrade() -> None:
         "account_deletion_requests",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=False),
-        sa.Column("status", sa.String(length=24), server_default=sa.text("'pending'"), nullable=False),
+        sa.Column(
+            "status", sa.String(length=24), server_default=sa.text("'pending'"), nullable=False
+        ),
         sa.Column("reason", sa.String(length=256), nullable=True),
         sa.Column(
             "requested_at",

@@ -29,9 +29,7 @@ class InMemorySmsSender:
         self.sent_messages: list[SentOtpMessage] = []
 
     def send_otp(self, *, e164_phone: str, code: str, purpose: str) -> None:
-        self.sent_messages.append(
-            SentOtpMessage(e164_phone=e164_phone, code=code, purpose=purpose)
-        )
+        self.sent_messages.append(SentOtpMessage(e164_phone=e164_phone, code=code, purpose=purpose))
 
     def clear(self) -> None:
         self.sent_messages.clear()
