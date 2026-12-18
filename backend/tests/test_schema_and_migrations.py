@@ -34,6 +34,8 @@ EXPECTED_TABLES = {
     "schedule_exceptions",
     "bookings",
     "booking_items",
+    "booking_idempotency_keys",
+    "outbox_events",
     "reviews",
     "review_moderations",
     "notifications",
@@ -61,6 +63,8 @@ SHOP_SCOPED_TABLES = {
     "schedule_exceptions",
     "bookings",
     "booking_items",
+    "booking_idempotency_keys",
+    "outbox_events",
     "reviews",
     "review_moderations",
     "payments",
@@ -112,6 +116,9 @@ def test_alembic_offline_upgrade_and_downgrade_sql() -> None:
     assert "CREATE TABLE shop_reports" in upgrade_sql
     assert "CREATE TABLE service_combinations" in upgrade_sql
     assert "CREATE TABLE schedule_exceptions" in upgrade_sql
+    assert "CREATE TABLE booking_idempotency_keys" in upgrade_sql
+    assert "CREATE TABLE outbox_events" in upgrade_sql
+    assert "ix_bookings_pending_expires" in upgrade_sql
     assert "ex_bookings_no_overlap" in upgrade_sql
     assert "ix_shops_location_gist" in upgrade_sql
     assert "prevent_append_only_mutation" in upgrade_sql
