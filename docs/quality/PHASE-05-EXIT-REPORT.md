@@ -1,0 +1,57 @@
+# Faz Kapanış Raporu
+
+- Faz / tarih: Faz 05 — Hizmet kataloğu ve mesai yönetimi / 2026-12-16
+- Kapsam: Hizmet kataloğu (kategoriler, fiyat/süre/buffer), çalışan-hizmet eşleşmesi ve özel süre/fiyat override, sıralı/eş zamanlı hizmet kombinasyonları, haftalık mesai/mola/izin/resmi tatil/istisna modeli, öncelik kuralları, timezone/DST uyumlu uygunluk hesabı, booking snapshot üretimi, etkilenmiş randevular için sessiz iptalsiz onay mekanizması, mobil katalog ve mesai ekranları.
+- Değiştirilen/oluşturulan dosyalar:
+  - `backend/app/modules/services/models.py` (`ServiceCombination`, `ServiceCombinationItem`)
+  - `backend/app/modules/services/schemas.py`
+  - `backend/app/modules/services/service.py`
+  - `backend/app/modules/services/router.py`
+  - `backend/app/modules/scheduling/models.py` (`ScheduleException`)
+  - `backend/app/modules/scheduling/schemas.py`
+  - `backend/app/modules/scheduling/service.py`
+  - `backend/app/modules/scheduling/router.py`
+  - `backend/app/modules/shops/permissions.py` (`SERVICE_MANAGE`, `SCHEDULE_MANAGE_ANY`, `SCHEDULE_MANAGE_SELF`)
+  - `backend/app/db/models.py`
+  - `backend/app/api/v1/router.py`
+  - `backend/alembic/versions/0004_phase05_services_scheduling.py`
+  - `backend/tests/test_schema_and_migrations.py`
+  - `backend/tests/test_services_and_scheduling.py`
+  - `docs/architecture/openapi.json`
+  - `mobile/lib/features/services/service_catalog_screen.dart`
+  - `mobile/lib/features/scheduling/schedule_management_screen.dart`
+  - `mobile/test/service_catalog_screen_test.dart`
+  - `mobile/test/schedule_management_screen_test.dart`
+  - `docs/roadmap/phases/PHASE-05-services-scheduling.md`
+  - `docs/quality/PHASE-05-EXIT-REPORT.md`
+- Tamamlanan TODO'lar (kanıt bağlantısıyla):
+  - Hizmet kataloğu, kategoriler ve CRUD: `backend/app/modules/services/service.py`, `backend/tests/test_services_and_scheduling.py::test_service_catalog_rbac_staff_overrides_and_combinations`
+  - Çalışan-hizmet eşleşmesi ve override: `backend/app/modules/services/service.py::CatalogService.upsert_staff_service`, `test_service_catalog_rbac_staff_overrides_and_combinations`
+  - Sıralı ve eş zamanlı (`parallel_group`) kombinasyon hesabı: `backend/app/modules/services/service.py::compute_combination_totals`, `test_service_catalog_rbac_staff_overrides_and_combinations`
+  - Haftalık mesai, mola, izin, resmi tatil/istisna ve öncelik kuralı: `backend/app/modules/scheduling/service.py::SchedulingService.get_staff_day_availability`, `test_schedule_precedence_breaks_time_off_and_impact_protection`
+  - Timezone-aware UTC/yerel hesap, geçmiş tarih, gece yarısı ve DST sınır testleri: `test_past_date_midnight_boundary_and_dst_transitions`
+  - Booking snapshot değişmezliği ve sessiz iptalsiz onay koruması: `test_booking_snapshot_immutable_after_catalog_change_and_impact_confirmation`
+  - Mobil katalog ve mesai ekranları: `mobile/lib/features/services/service_catalog_screen.dart`, `mobile/lib/features/scheduling/schedule_management_screen.dart`
+- Çalıştırılan komutlar ve gerçek test sonuçları:
+  - `backend\.venv\Scripts\python.exe -m pytest tests -q` (backend dizininden): `34 passed, 1 skipped` (`test_postgres_live_migrations_and_exclusion_constraint` `TEST_DATABASE_URL` tanımlı olmadığı için skipped).
+  - `backend\.venv\Scripts\ruff.exe check app tests`: `All checks passed!`
+  - `backend\.venv\Scripts\mypy.exe app`: `Success: no issues found in 53 source files`
+  - `flutter test` (`mobile/`): Ortamda `flutter` CLI kurulu olmadığı için çalıştırılamadı (`NOT VERIFIED`).
+- Kabul kriterleri:
+  - Owner/manager hizmet fiyatı ve süresini güncelleyebiliyor: **PASS**
+  - Çalışan bazlı hizmet yeteneği ve süre farkı doğru uygulanıyor: **PASS**
+  - Mola/izin/istisna saatleri uygunluk hesabına dahil ediliyor: **PASS**
+  - Geçmiş booking snapshot alanları katalog değişiminden etkilenmiyor: **PASS**
+  - Mobil widget testleri (`flutter test`): **NOT VERIFIED** (ortamda `flutter` CLI yok)
+- Güvenlik ve gizlilik etkisi:
+  - Tüm hizmet/mesai yönetim uçları `require_shop_membership()` ve `ShopPermission` RBAC matrisiyle korunur; müşteri ve yetkisiz personel 403 alır.
+  - Tüm fiyat, süre, buffer ve uygunluk hesapları sunucu tarafında otoritatif yapılır.
+  - Katalog/mesai değişikliğinde aktif randevular sessizce iptal edilmez; 409 onay akışı ile işletme onayı istenir.
+- Migration / konfigürasyon / operasyon notu:
+  - Yeni Alembic migration `0004_phase05_services_scheduling` eklendi (`service_combinations`, `service_combination_items`, `schedule_exceptions`).
+  - `docs/architecture/openapi.json` güncellendi.
+- Açık riskler ve ertelenen işler:
+  - Mobil widget testleri (`mobile/test/service_catalog_screen_test.dart`, `mobile/test/schedule_management_screen_test.dart`) Flutter kurulu bir ortamda/CI'da çalıştırılmalıdır.
+  - Canlı PostgreSQL üzerinde `0004_phase05_services_scheduling` migration testi `TEST_DATABASE_URL` ile doğrulanmalıdır.
+- Git diff / commit referansı: `phase/05-services-scheduling` branch'i üzerinde faz kapanış commit'leri.
+- Sonraki faza geçiş önerisi: EVET (Backend Faz 05 kapsamı ve kabul kriterleri eksiksiz geçti; Faz 06 randevu motoru için onay bekleniyor).
