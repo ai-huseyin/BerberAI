@@ -18,8 +18,13 @@ from app.modules.identity.models import (
 from app.modules.notifications.models import Notification
 from app.modules.payments.models import LedgerEntry, Payment, Refund
 from app.modules.reviews.models import Review, ReviewModeration
-from app.modules.scheduling.models import Break, TimeOff, WorkingHour
-from app.modules.services.models import Service, StaffService
+from app.modules.scheduling.models import Break, ScheduleException, TimeOff, WorkingHour
+from app.modules.services.models import (
+    Service,
+    ServiceCombination,
+    ServiceCombinationItem,
+    StaffService,
+)
 from app.modules.shops.models import (
     Shop,
     ShopMedia,
@@ -50,7 +55,10 @@ __all__ = [
     "Review",
     "ReviewModeration",
     "RotatedRefreshToken",
+    "ScheduleException",
     "Service",
+    "ServiceCombination",
+    "ServiceCombinationItem",
     "Shop",
     "ShopMedia",
     "ShopMembership",

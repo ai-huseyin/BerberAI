@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import date, datetime, time
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -101,6 +102,54 @@ class TimeOff(Base):
     status: Mapped[str] = mapped_column(
         String(24), nullable=False, default="approved", server_default=text("'approved'")
     )
+    created_by: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+
+
+class ScheduleException(Base):
+    """Public holiday or one-off date schedule override for a shop or staff member."""
+
+    __tablename__ = "schedule_exceptions"
+    __table_args__ = (
+        CheckConstraint(
+            "exception_type IN ('public_holiday', 'one_off_override', 'one_off_closed')",
+            name="schedule_exception_type",
+        ),
+        CheckConstraint(
+            "is_closed OR (start_time IS NOT NULL AND end_time IS NOT NULL "
+            "AND end_time > start_time)",
+            name="schedule_exception_hours_valid",
+        ),
+        Index(
+            "ix_schedule_exceptions_shop_staff_date",
+            "shop_id",
+            "staff_profile_id",
+            "exception_date",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False
+    )
+    staff_profile_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("staff_profiles.id", ondelete="CASCADE"), nullable=True
+    )
+    exception_date: Mapped[date] = mapped_column(Date, nullable=False)
+    exception_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    is_closed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    start_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    end_time: Mapped[time | None] = mapped_column(Time, nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_by: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )

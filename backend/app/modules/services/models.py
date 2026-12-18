@@ -106,3 +106,65 @@ class StaffService(Base):
         default=utc_now,
         server_default=text("CURRENT_TIMESTAMP"),
     )
+
+
+class ServiceCombination(Base, TimestampMixin):
+    """Shop-defined combination of services with explicit execution order & concurrency."""
+
+    __tablename__ = "service_combinations"
+    __table_args__ = (Index("ix_service_combinations_shop_active", "shop_id", "is_active"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    sort_order: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ServiceCombinationItem(Base):
+    """Ordered service step inside a ServiceCombination, with optional parallel_group."""
+
+    __tablename__ = "service_combination_items"
+    __table_args__ = (
+        UniqueConstraint(
+            "combination_id",
+            "service_id",
+            name="uq_service_combo_items_combo_service",
+        ),
+        CheckConstraint("sequence_order >= 0", name="service_combo_item_seq_nonneg"),
+        CheckConstraint(
+            "parallel_group IS NULL OR parallel_group >= 0",
+            name="service_combo_item_parallel_group_nonneg",
+        ),
+        Index("ix_service_combo_items_combo_seq", "combination_id", "sequence_order"),
+        Index("ix_service_combo_items_shop_id", "shop_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
+    shop_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False
+    )
+    combination_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("service_combinations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    service_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("services.id", ondelete="CASCADE"), nullable=False
+    )
+    sequence_order: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    parallel_group: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=text("CURRENT_TIMESTAMP"),
+    )

@@ -35,6 +35,10 @@ class ShopPermission(StrEnum):
     STAFF_UPDATE_SELF = "staff:update_self"
     STAFF_VIEW_FINANCIALS = "staff:view_financials"
 
+    SERVICE_MANAGE = "service:manage"
+    SCHEDULE_MANAGE_ANY = "schedule:manage_any"
+    SCHEDULE_MANAGE_SELF = "schedule:manage_self"
+
 
 SHOP_PERMISSION_MATRIX: dict[str, frozenset[ShopPermission]] = {
     "owner": frozenset(ShopPermission),
@@ -51,11 +55,15 @@ SHOP_PERMISSION_MATRIX: dict[str, frozenset[ShopPermission]] = {
             ShopPermission.MEMBER_SUSPEND_STAFF,
             ShopPermission.STAFF_UPDATE_ANY,
             ShopPermission.STAFF_UPDATE_SELF,
+            ShopPermission.SERVICE_MANAGE,
+            ShopPermission.SCHEDULE_MANAGE_ANY,
+            ShopPermission.SCHEDULE_MANAGE_SELF,
         }
     ),
     "staff": frozenset(
         {
             ShopPermission.STAFF_UPDATE_SELF,
+            ShopPermission.SCHEDULE_MANAGE_SELF,
         }
     ),
 }
