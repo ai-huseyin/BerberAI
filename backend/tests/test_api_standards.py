@@ -36,10 +36,9 @@ def test_standard_error_envelope_on_404_and_validation_error() -> None:
     assert body_404["meta"]["request_id"] == "cid-404"
     assert "timestamp" in body_404["meta"]
 
-    # Missing Idempotency-Key and invalid body -> 422 VALIDATION_ERROR envelope
-    res_422 = client.post(
-        "/api/v1/bookings",
-        json={"shop_id": "not-a-uuid"},
+    # Invalid path UUID -> 422 VALIDATION_ERROR envelope
+    res_422 = client.get(
+        "/api/v1/shops/not-a-uuid",
         headers={CORRELATION_ID_HEADER: "cid-422"},
     )
     assert res_422.status_code == 422
@@ -49,7 +48,7 @@ def test_standard_error_envelope_on_404_and_validation_error() -> None:
     assert len(body_422["error"]["details"]) >= 1
 
 
-def test_app_api_error_envelope_for_contract_placeholder() -> None:
+def test_app_api_error_envelope_for_unauthenticated_booking_request() -> None:
     client = TestClient(create_app())
     res = client.post(
         "/api/v1/bookings",
@@ -58,12 +57,12 @@ def test_app_api_error_envelope_for_contract_placeholder() -> None:
             "service_ids": ["00000000-0000-0000-0000-000000000002"],
             "start_at": "2026-12-20T10:00:00Z",
         },
-        headers={CORRELATION_ID_HEADER: "cid-501", "Idempotency-Key": "test-key-1"},
+        headers={CORRELATION_ID_HEADER: "cid-401", "Idempotency-Key": "test-key-1"},
     )
-    assert res.status_code == 501
+    assert res.status_code == 401
     body = res.json()
-    assert body["error"]["code"] == "NOT_IMPLEMENTED"
-    assert body["meta"]["request_id"] == "cid-501"
+    assert body["error"]["code"] == "UNAUTHORIZED"
+    assert body["meta"]["request_id"] == "cid-401"
 
 
 def test_contract_metadata_and_money_serialization() -> None:
