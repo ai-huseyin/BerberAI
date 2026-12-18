@@ -15,6 +15,8 @@ from app.core.api_standards import (
     MoneyAmount,
 )
 from app.modules.identity.router import auth_router
+from app.modules.scheduling.router import scheduling_router
+from app.modules.services.router import services_router
 from app.modules.shops.router import admin_shops_router, media_router, shops_router
 
 api_v1_router = APIRouter(
@@ -33,6 +35,8 @@ api_v1_router.include_router(auth_router)
 api_v1_router.include_router(shops_router)
 api_v1_router.include_router(media_router)
 api_v1_router.include_router(admin_shops_router)
+api_v1_router.include_router(services_router)
+api_v1_router.include_router(scheduling_router)
 
 
 class BusinessModel(StrEnum):

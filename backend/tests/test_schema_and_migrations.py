@@ -25,10 +25,13 @@ EXPECTED_TABLES = {
     "staff_invitations",
     "shop_reports",
     "services",
+    "service_combinations",
+    "service_combination_items",
     "staff_services",
     "working_hours",
     "breaks",
     "time_off",
+    "schedule_exceptions",
     "bookings",
     "booking_items",
     "reviews",
@@ -49,10 +52,13 @@ SHOP_SCOPED_TABLES = {
     "staff_invitations",
     "shop_reports",
     "services",
+    "service_combinations",
+    "service_combination_items",
     "staff_services",
     "working_hours",
     "breaks",
     "time_off",
+    "schedule_exceptions",
     "bookings",
     "booking_items",
     "reviews",
@@ -104,6 +110,8 @@ def test_alembic_offline_upgrade_and_downgrade_sql() -> None:
     assert "CREATE TABLE bookings" in upgrade_sql
     assert "CREATE TABLE staff_invitations" in upgrade_sql
     assert "CREATE TABLE shop_reports" in upgrade_sql
+    assert "CREATE TABLE service_combinations" in upgrade_sql
+    assert "CREATE TABLE schedule_exceptions" in upgrade_sql
     assert "ex_bookings_no_overlap" in upgrade_sql
     assert "ix_shops_location_gist" in upgrade_sql
     assert "prevent_append_only_mutation" in upgrade_sql
