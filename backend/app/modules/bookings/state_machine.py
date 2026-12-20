@@ -43,7 +43,5 @@ def assert_booking_transition(current_status: str, target_status: str) -> None:
         raise AppAPIError(
             status_code=status.HTTP_409_CONFLICT,
             code="INVALID_BOOKING_TRANSITION",
-            message=(
-                f"Cannot transition booking from '{current_status}' to '{target_status}'."
-            ),
+            message=(f"Cannot transition booking from '{current_status}' to '{target_status}'."),
         )

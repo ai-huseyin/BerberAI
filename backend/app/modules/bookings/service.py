@@ -345,8 +345,7 @@ class BookingService:
                 continue
 
             base_windows = [
-                (_ensure_utc(w.start_at_utc), _ensure_utc(w.end_at_utc))
-                for w in day_avail.windows
+                (_ensure_utc(w.start_at_utc), _ensure_utc(w.end_at_utc)) for w in day_avail.windows
             ]
             min_start = base_windows[0][0]
             max_end = base_windows[-1][1]
@@ -371,8 +370,7 @@ class BookingService:
                 staff.id, min_start, max_end, ref_now=ref_now
             )
             blocked_intervals = [
-                (_ensure_utc(b.start_at), _ensure_utc(b.blocked_end_at))
-                for b in active_bookings
+                (_ensure_utc(b.start_at), _ensure_utc(b.blocked_end_at)) for b in active_bookings
             ]
             free_windows = subtract_intervals(extended_windows, blocked_intervals)
 
@@ -508,9 +506,7 @@ class BookingService:
             with _sqlite_staff_write_lock(self.db, staff.id):
                 # Lock staff row on PostgreSQL alongside GiST exclusion constraint
                 self.db.scalar(
-                    select(StaffProfile.id)
-                    .where(StaffProfile.id == staff.id)
-                    .with_for_update()
+                    select(StaffProfile.id).where(StaffProfile.id == staff.id).with_for_update()
                 )
 
                 # Release any expired pending holds for this staff inside the same transaction

@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -105,7 +105,7 @@ class _Phase06Harness:
         self.engine = create_engine(db_url, **kwargs)
 
         @event.listens_for(self.engine, "connect")
-        def _set_sqlite_pragmas(dbapi_connection, _connection_record) -> None:
+        def _set_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> None:
             if db_url.startswith("sqlite"):
                 dbapi_connection.create_function("ST_GeogFromText", 1, lambda val: val)
                 dbapi_connection.create_function("AsEWKB", 1, lambda val: val)
@@ -164,8 +164,8 @@ class _Phase06Harness:
         self.oidc_verifier = StubOidcTokenVerifier()
         self.settings = Settings(
             app_env=AppEnv.TEST,
-            jwt_secret=secrets.token_urlsafe(32),
-            otp_pepper=secrets.token_urlsafe(32),
+            jwt_secret_key=secrets.token_urlsafe(32),
+            otp_hmac_secret=secrets.token_urlsafe(32),
             access_token_ttl_minutes=15,
             refresh_token_ttl_days=30,
         )
@@ -751,8 +751,6 @@ def test_postgres_gist_exclusion_constraint_blocks_concurrent_insert_when_availa
     engine = create_engine(db_url)
     with engine.connect() as conn:
         res = conn.execute(
-            text(
-                "SELECT conname FROM pg_constraint WHERE conname = 'ex_bookings_no_overlap'"
-            )
+            text("SELECT conname FROM pg_constraint WHERE conname = 'ex_bookings_no_overlap'")
         ).scalar()
         assert res == "ex_bookings_no_overlap"
