@@ -1,7 +1,12 @@
 """Central registry importing all module ORM models for Alembic metadata discovery."""
 
 from app.modules.admin.models import AuditLog
-from app.modules.bookings.models import Booking, BookingItem
+from app.modules.bookings.models import (
+    Booking,
+    BookingIdempotencyKey,
+    BookingItem,
+    OutboxEvent,
+)
 from app.modules.identity.models import (
     AccountDeletionRequest,
     Consent,
@@ -39,7 +44,9 @@ __all__ = [
     "AccountDeletionRequest",
     "AuditLog",
     "Booking",
+    "BookingIdempotencyKey",
     "BookingItem",
+    "OutboxEvent",
     "Break",
     "Consent",
     "LedgerEntry",

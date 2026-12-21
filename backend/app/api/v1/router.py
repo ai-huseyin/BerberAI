@@ -6,14 +6,14 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from fastapi import APIRouter, Header, status
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app.core.api_standards import (
-    AppAPIError,
     ErrorEnvelope,
     MoneyAmount,
 )
+from app.modules.bookings.router import bookings_router
 from app.modules.identity.router import auth_router
 from app.modules.scheduling.router import scheduling_router
 from app.modules.services.router import services_router
@@ -37,6 +37,7 @@ api_v1_router.include_router(media_router)
 api_v1_router.include_router(admin_shops_router)
 api_v1_router.include_router(services_router)
 api_v1_router.include_router(scheduling_router)
+api_v1_router.include_router(bookings_router)
 
 
 class BusinessModel(StrEnum):
@@ -143,24 +144,4 @@ def get_contract_metadata() -> ContractMetaResponse:
     return ContractMetaResponse(
         booking_states=list(BookingStatus),
         payment_states=list(PaymentStatus),
-    )
-
-
-@api_v1_router.post(
-    "/bookings",
-    tags=["bookings"],
-    status_code=status.HTTP_201_CREATED,
-    response_model=BookingContract,
-    summary="Create a booking (Phase 06 implementation)",
-)
-def create_booking_contract(
-    payload: BookingCreateContract,
-    idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=1, max_length=128),
-) -> BookingContract:
-    """Contract placeholder until Phase 06 bookings engine is implemented."""
-    _ = (payload, idempotency_key)
-    raise AppAPIError(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        code="NOT_IMPLEMENTED",
-        message="Booking creation endpoint will be implemented in Phase 06.",
     )
