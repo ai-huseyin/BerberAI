@@ -20,7 +20,13 @@ from app.modules.identity.models import (
     UserIdentity,
     UserSession,
 )
-from app.modules.notifications.models import Notification
+from app.modules.notifications.models import (
+    DevicePushToken,
+    Notification,
+    NotificationPreference,
+    WaitlistEntry,
+    WaitlistOffer,
+)
 from app.modules.payments.models import LedgerEntry, Payment, Refund
 from app.modules.reviews.models import (
     Review,
@@ -55,11 +61,13 @@ __all__ = [
     "OutboxEvent",
     "Break",
     "Consent",
+    "DevicePushToken",
     "LedgerEntry",
     "LoyaltyAccount",
     "LoyaltyTransaction",
     "MfaEnrollment",
     "Notification",
+    "NotificationPreference",
     "OidcAuthState",
     "OtpChallenge",
     "Payment",
@@ -87,5 +95,7 @@ __all__ = [
     "UserCredential",
     "UserIdentity",
     "UserSession",
+    "WaitlistEntry",
+    "WaitlistOffer",
     "WorkingHour",
 ]
