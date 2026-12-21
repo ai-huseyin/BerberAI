@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:barber_platform_mobile/core/auth/secure_token_storage.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/network/safe_logger.dart';
+import 'package:barber_platform_mobile/features/auth/auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'test_fakes.dart';
@@ -89,5 +90,31 @@ void main() {
         isA<ApiException>().having((e) => e.kind, 'kind', ApiErrorKind.offline),
       ),
     );
+  });
+
+  test('AuthRepository.refreshTokens calls /api/v1/auth/token/refresh', () async {
+    final storage = InMemorySecureTokenStorage();
+    final transport = FakeApiTransport((method, uri, headers, body) async {
+      expect(method, equals('POST'));
+      expect(uri.path, equals('/api/v1/auth/token/refresh'));
+      return jsonResponse({
+        'access_token': 'new-access',
+        'refresh_token': 'new-refresh',
+        'session_id': 'sess-2',
+      });
+    });
+
+    final client = ApiClient(
+      baseUrl: 'https://staging.example.com',
+      tokenStorage: storage,
+      transport: transport,
+    );
+    final authRepo = AuthRepository(apiClient: client);
+
+    final pair = await authRepo.refreshTokens('old-refresh-token');
+    expect(pair, isNotNull);
+    expect(pair!.accessToken, equals('new-access'));
+    expect(pair.refreshToken, equals('new-refresh'));
+    expect(pair.sessionId, equals('sess-2'));
   });
 }

@@ -54,7 +54,7 @@ class AuthRepository {
   Future<AuthTokenPair?> refreshTokens(String refreshToken) async {
     try {
       final json = await _apiClient.postJson(
-        '/auth/refresh',
+        '/auth/token/refresh',
         authenticated: false,
         body: <String, dynamic>{'refresh_token': refreshToken},
       );
