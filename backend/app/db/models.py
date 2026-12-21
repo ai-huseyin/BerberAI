@@ -27,7 +27,16 @@ from app.modules.notifications.models import (
     WaitlistEntry,
     WaitlistOffer,
 )
-from app.modules.payments.models import LedgerEntry, Payment, Refund
+from app.modules.payments.models import (
+    CashPayment,
+    Chargeback,
+    LedgerEntry,
+    Payment,
+    PaymentWebhookEvent,
+    Payout,
+    Refund,
+    ShopPspOnboarding,
+)
 from app.modules.reviews.models import (
     Review,
     ReviewAppeal,
@@ -58,6 +67,8 @@ __all__ = [
     "Booking",
     "BookingIdempotencyKey",
     "BookingItem",
+    "CashPayment",
+    "Chargeback",
     "OutboxEvent",
     "Break",
     "Consent",
@@ -71,8 +82,11 @@ __all__ = [
     "OidcAuthState",
     "OtpChallenge",
     "Payment",
+    "PaymentWebhookEvent",
+    "Payout",
     "PlatformRole",
     "Refund",
+    "ShopPspOnboarding",
     "Review",
     "ReviewAppeal",
     "ReviewModeration",
