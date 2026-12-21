@@ -1,0 +1,63 @@
+# Faz Kapanış Raporu
+
+- Faz / tarih: Faz 07 — Mobil uygulama ve ana kullanıcı deneyimi / 2026-12-22
+- Kapsam: Flutter mobil istemci iskeleti, feature-folder mimarisi, dark-first tema tokenları (dark/light/system), platform güvenli token saklama (`flutter_secure_storage`) ve PII/token redaksiyonlu `SafeLogger`, `/api/v1` merkezli `ApiClient` (401 refresh + offline/error mapping), çoklu rol/işletme bağlam seçici (`ContextSwitcherScreen`), müşteri akışları (OTP girişi, konum izni / manuel arama, dükkan keşfi, hizmet/usta/slot seçimi, idempotent randevu oluşturma, randevularım/iptal), berber/owner akışları (günlük takvim, çalışan filtresi, onay/ret/tamamlandı/no-show, yönetim hub'ı), erişilebilir durumlar (`AsyncStateView`, `StatusBadge` renk+ikon+metin) ve GitHub Actions `mobile-quality` CI job'ı.
+- Değiştirilen/oluşturulan dosyalar:
+  - `mobile/lib/main.dart`
+  - `mobile/lib/core/auth/secure_token_storage.dart`
+  - `mobile/lib/core/auth/session_controller.dart`
+  - `mobile/lib/core/network/api_client.dart`
+  - `mobile/lib/core/network/safe_logger.dart`
+  - `mobile/lib/core/permissions/permission_handler.dart`
+  - `mobile/lib/core/theme/app_theme.dart`
+  - `mobile/lib/core/widgets/async_state_view.dart`
+  - `mobile/lib/core/widgets/status_badge.dart`
+  - `mobile/lib/features/auth/auth_models.dart`
+  - `mobile/lib/features/auth/auth_repository.dart` (`/auth/token/refresh` endpoint hizalaması dahil)
+  - `mobile/lib/features/auth/context_switcher_screen.dart`
+  - `mobile/lib/features/auth/login_screen.dart`
+  - `mobile/lib/features/barber/barber_calendar_screen.dart`
+  - `mobile/lib/features/barber/barber_management_hub_screen.dart`
+  - `mobile/lib/features/barber/barber_repository.dart`
+  - `mobile/lib/features/customer/customer_models.dart`
+  - `mobile/lib/features/customer/customer_repository.dart`
+  - `mobile/lib/features/customer/my_bookings_screen.dart`
+  - `mobile/lib/features/customer/shop_detail_booking_screen.dart`
+  - `mobile/lib/features/customer/shop_discovery_screen.dart`
+  - `mobile/test/test_fakes.dart`
+  - `mobile/test/widget_test.dart`
+  - `mobile/test/api_client_and_security_test.dart`
+  - `mobile/test/theme_and_context_switcher_test.dart`
+  - `mobile/test/customer_booking_flow_test.dart`
+  - `mobile/test/barber_calendar_flow_test.dart`
+  - `mobile/test/accessibility_and_states_test.dart`
+  - `.github/workflows/ci.yml` (`mobile-quality` Flutter analyze & test job'ı)
+  - `docs/quality/PHASE-07-EXIT-REPORT.md`
+- Tamamlanan TODO'lar (kanıt bağlantısıyla):
+  - Flutter iskeleti, navigation, feature-folder mimarisi, tema tokenları ve API client: `mobile/lib/main.dart`, `mobile/lib/core/theme/app_theme.dart`, `mobile/lib/core/network/api_client.dart`
+  - Çoklu rol/işletme bağlamı seçimi ve rol değiştirme: `mobile/lib/core/auth/session_controller.dart`, `mobile/lib/features/auth/context_switcher_screen.dart`, `mobile/test/theme_and_context_switcher_test.dart`
+  - Dark mode varsayılan + light/system tema seçimi: `mobile/lib/core/theme/app_theme.dart`, `mobile/test/widget_test.dart`, `mobile/test/theme_and_context_switcher_test.dart`
+  - Müşteri akışları (giriş, keşif, dükkan detay, usta/hizmet/slot seçimi, randevu, randevularım): `mobile/lib/features/auth/login_screen.dart`, `mobile/lib/features/customer/shop_discovery_screen.dart`, `mobile/lib/features/customer/shop_detail_booking_screen.dart`, `mobile/lib/features/customer/my_bookings_screen.dart`, `mobile/test/customer_booking_flow_test.dart`
+  - Berber/owner takvim, onay/ret, çalışan filtresi ve yönetim hub'ı: `mobile/lib/features/barber/barber_calendar_screen.dart`, `mobile/lib/features/barber/barber_management_hub_screen.dart`, `mobile/test/barber_calendar_flow_test.dart`
+  - Renk + metin/ikon durum rozeti ve tüm ekran durumları (`loading`, `empty`, `error`, `offline`, `permissionDenied`, `validation`): `mobile/lib/core/widgets/status_badge.dart`, `mobile/lib/core/widgets/async_state_view.dart`, `mobile/test/accessibility_and_states_test.dart`
+  - Güvenli token saklama ve PII/token redaksiyonu: `mobile/lib/core/auth/secure_token_storage.dart`, `mobile/lib/core/network/safe_logger.dart`, `mobile/test/api_client_and_security_test.dart`
+  - İhtiyaç anında izin isteme ve ret alternatifi: `mobile/lib/core/permissions/permission_handler.dart`, `mobile/lib/features/customer/shop_discovery_screen.dart`
+- Çalıştırılan komutlar ve gerçek test sonuçları:
+  - Yerel ortamda `flutter` / `dart` SDK kurulu olmadığı için `flutter analyze` ve `flutter test` yerelde çalıştırılamadı (`NOT VERIFIED`).
+  - GitHub Actions CI'da çalıştırılmak üzere `.github/workflows/ci.yml` içine `mobile-quality` (`flutter pub get`, `flutter analyze`, `flutter test`) job'ı eklendi.
+- Kabul kriterleri:
+  - Müşteri randevu akışı baştan sona staging API ile tamamlanıyor: **NOT VERIFIED** (yerelde canlı staging API ve Flutter SDK yok; `FakeApiTransport` ile `customer_booking_flow_test.dart` yazıldı)
+  - Berber günlük takvimi ve randevu aksiyonları doğru yetkiyle çalışıyor: **NOT VERIFIED** (`barber_calendar_flow_test.dart` yazıldı; CI koşumu bekleniyor)
+  - Dark/light tema, erişilebilir durumlar ve izin reddi alternatifleri mevcut: **NOT VERIFIED** (`accessibility_and_states_test.dart` ve `theme_and_context_switcher_test.dart` yazıldı; CI koşumu bekleniyor)
+  - Kritik mobil akışların testleri geçiyor: **NOT VERIFIED** (yerelde Flutter SDK yok; CI `mobile-quality` job'ı ile doğrulanacak)
+- Güvenlik ve gizlilik etkisi:
+  - Access/refresh tokenlar `KeychainKeystoreTokenStorage` (`flutter_secure_storage`) içinde saklanır; `SafeLogger` Bearer tokenları, telefon numaralarını ve hassas JSON anahtarlarını maskeler.
+  - Fiyat, süre, müsaitlik ve rol/üyelik yetkisi tamamen backend `/api/v1` yanıtlarından alınır; istemci saat/fiyat otoritesi yapılmaz.
+  - `AuthRepository.refreshTokens` endpoint'i backend sözleşmesiyle (`/api/v1/auth/token/refresh`) hizalandı.
+- Migration / konfigürasyon / operasyon notu:
+  - DB migration yok.
+  - `.github/workflows/ci.yml` dosyasına `mobile-quality` job'ı eklendi.
+- Açık riskler ve ertelenen işler:
+  - GitHub Actions `mobile-quality` CI sonucunun (`flutter analyze` ve `flutter test`) kontrol edilmesi ve canlı staging API üzerinde uçtan uca duman testi yapılması gerekiyor.
+- Git diff / commit referansı: `phase/07-mobile-experience` branch'i üzerinde Faz 07 commit'leri.
+- Sonraki faza geçiş önerisi: HAYIR (Önce GitHub Actions `mobile-quality` CI testlerinin geçtiği ve `PHASE-07-mobile-experience.md` kabul kriterlerinin doğrulandığı teyit edilmelidir).
