@@ -10,32 +10,32 @@
 
 ## TODO
 
-- [ ] Yorum yazma hakkını tamamlanmış randevuya bağla; aynı booking için tek değerlendirme kısıtı ekle.
-- [ ] 1–5 yıldız ve metin yorumu al; puanlama ile yorum metnini ayrı alan/izinlerle yönet.
-- [ ] Herkese açık görünümde yorum sahibini anonim/pseudonymous göster; platform erişimini görev bazlı sınırla ve “tam anonim” vaadinden kaçın.
-- [ ] NLP denetimini backend üzerinde uygula; mobil filtreyi tek savunma olarak kullanma.
-- [ ] Unicode NFKC, Türkçe i/ı ve büyük/küçük harf normalizasyonu, noktalama/boşluk varyasyonları ve tekrar karakterleri için normalize katmanı tasarla.
-- [ ] Benzer karakter, rakam-harf ikamesi, harf arası noktalama ve boşlukla gizleme test vakaları oluştur.
-- [ ] Türkçe sözlük/kurallar + bağlam sınıflandırıcısı + insan moderasyonu şeklinde katmanlı yaklaşım kullan.
-- [ ] Kararları `approved`, `review_required`, `rejected` gibi durumlara ayır; şüpheli yorum otomatik yayınlanmasın.
-- [ ] Yanlış pozitif/negatif ölç; kelime listesiyle bağlamı ayır; kullanıcıya yorumu düzenleyip yeniden gönderme olanağı ver.
-- [ ] Yorum şikâyeti, kullanıcı engelleme, itiraz ve moderatör kararlarını kaydet.
-- [ ] Kullanıcı güvenliği ve içerik moderasyonu için raporla/engelle/destek iletişimi ve moderasyon SLA tanımla.
-- [ ] Ham yorumları gereksiz loglama; moderasyon girdisi ve çıktısı için saklama/erişim süresi tanımla.
+- [x] Yorum yazma hakkını tamamlanmış randevuya bağla; aynı booking için tek değerlendirme kısıtı ekle.
+- [x] 1–5 yıldız ve metin yorumu al; puanlama ile yorum metnini ayrı alan/izinlerle yönet.
+- [x] Herkese açık görünümde yorum sahibini anonim/pseudonymous göster; platform erişimini görev bazlı sınırla ve “tam anonim” vaadinden kaçın.
+- [x] NLP denetimini backend üzerinde uygula; mobil filtreyi tek savunma olarak kullanma.
+- [x] Unicode NFKC, Türkçe i/ı ve büyük/küçük harf normalizasyonu, noktalama/boşluk varyasyonları ve tekrar karakterleri için normalize katmanı tasarla.
+- [x] Benzer karakter, rakam-harf ikamesi, harf arası noktalama ve boşlukla gizleme test vakaları oluştur.
+- [x] Türkçe sözlük/kurallar + bağlam sınıflandırıcısı + insan moderasyonu şeklinde katmanlı yaklaşım kullan.
+- [x] Kararları `approved`, `review_required`, `rejected` gibi durumlara ayır; şüpheli yorum otomatik yayınlanmasın.
+- [x] Yanlış pozitif/negatif ölç; kelime listesiyle bağlamı ayır; kullanıcıya yorumu düzenleyip yeniden gönderme olanağı ver.
+- [x] Yorum şikâyeti, kullanıcı engelleme, itiraz ve moderatör kararlarını kaydet.
+- [x] Kullanıcı güvenliği ve içerik moderasyonu için raporla/engelle/destek iletişimi ve moderasyon SLA tanımla.
+- [x] Ham yorumları gereksiz loglama; moderasyon girdisi ve çıktısı için saklama/erişim süresi tanımla.
 
 ## Kabul kriterleri
 
-- [ ] Tamamlanmamış randevuya yorum yazılamıyor.
-- [ ] Gizlenmiş kelime test kümesi uygulanıyor ve şüpheli metin yayınlanmıyor.
-- [ ] Moderasyon itirazı, report/block ve admin incelemesi çalışıyor.
-- [ ] Anonimlik kullanıcıya doğru anlatılıyor; iç erişim sınırlı ve denetlenebilir.
+- [x] Tamamlanmamış randevuya yorum yazılamıyor.
+- [x] Gizlenmiş kelime test kümesi uygulanıyor ve şüpheli metin yayınlanmıyor.
+- [x] Moderasyon itirazı, report/block ve admin incelemesi çalışıyor.
+- [x] Anonimlik kullanıcıya doğru anlatılıyor; iç erişim sınırlı ve denetlenebilir.
 
 ## Teslim edilecekler
 
-- [ ] Review API
-- [ ] NLP normalization/test suite
-- [ ] moderation queue
-- [ ] report/block/appeal screens
+- [x] Review API
+- [x] NLP normalization/test suite
+- [x] moderation queue
+- [x] report/block/appeal screens
 
 ## Özel notlar
 

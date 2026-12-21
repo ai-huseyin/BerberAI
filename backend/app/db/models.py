@@ -22,7 +22,13 @@ from app.modules.identity.models import (
 )
 from app.modules.notifications.models import Notification
 from app.modules.payments.models import LedgerEntry, Payment, Refund
-from app.modules.reviews.models import Review, ReviewModeration
+from app.modules.reviews.models import (
+    Review,
+    ReviewAppeal,
+    ReviewModeration,
+    ReviewReport,
+    UserBlock,
+)
 from app.modules.scheduling.models import Break, ScheduleException, TimeOff, WorkingHour
 from app.modules.services.models import (
     Service,
@@ -60,7 +66,10 @@ __all__ = [
     "PlatformRole",
     "Refund",
     "Review",
+    "ReviewAppeal",
     "ReviewModeration",
+    "ReviewReport",
+    "UserBlock",
     "RotatedRefreshToken",
     "ScheduleException",
     "Service",
