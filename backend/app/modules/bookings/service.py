@@ -416,6 +416,7 @@ class BookingService:
         *,
         correlation_id: str | None = None,
         now: datetime | None = None,
+        commit: bool = True,
     ) -> tuple[BookingResponse, bool]:
         """Create a booking atomically with idempotency, server pricing, and outbox event.
 
@@ -547,6 +548,7 @@ class BookingService:
                     end_utc=cand_end,
                     blocked_end_utc=cand_blocked_end,
                     snapshot=snap,
+                    commit=commit,
                 )
 
         raise AppAPIError(
@@ -570,6 +572,7 @@ class BookingService:
         end_utc: datetime,
         blocked_end_utc: datetime,
         snapshot: BookingSnapshotPreview,
+        commit: bool = True,
     ) -> tuple[BookingResponse, bool]:
         initial_status = "confirmed" if shop.booking_approval_mode == "auto" else "pending"
         pending_expires_at = (
@@ -668,7 +671,10 @@ class BookingService:
         )
 
         try:
-            self.db.commit()
+            if commit:
+                self.db.commit()
+            else:
+                self.db.flush()
         except IntegrityError as exc:
             self.db.rollback()
             race_idem = self.db.scalar(

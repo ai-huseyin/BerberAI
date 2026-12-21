@@ -15,6 +15,11 @@ from app.core.api_standards import (
 )
 from app.modules.bookings.router import bookings_router
 from app.modules.identity.router import auth_router
+from app.modules.notifications.router import (
+    admin_notifications_router,
+    notifications_router,
+    waitlist_router,
+)
 from app.modules.reviews.router import admin_reviews_router, reviews_router
 from app.modules.scheduling.router import scheduling_router
 from app.modules.services.router import services_router
@@ -41,6 +46,9 @@ api_v1_router.include_router(scheduling_router)
 api_v1_router.include_router(bookings_router)
 api_v1_router.include_router(reviews_router)
 api_v1_router.include_router(admin_reviews_router)
+api_v1_router.include_router(notifications_router)
+api_v1_router.include_router(waitlist_router)
+api_v1_router.include_router(admin_notifications_router)
 
 
 class BusinessModel(StrEnum):

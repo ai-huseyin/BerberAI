@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     media_max_doc_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
     media_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=86400)
     staff_invite_ttl_hours: int = Field(default=72, ge=1, le=720)
+    booking_reminder_lead_minutes: int = Field(default=120, ge=1, le=1440)
+    notification_worker_max_retries: int = Field(default=5, ge=1, le=20)
+    notification_worker_base_backoff_seconds: int = Field(default=30, ge=1, le=3600)
+    waitlist_default_offer_ttl_minutes: int = Field(default=15, ge=1, le=240)
     oidc_google_client_id: str = Field(default="barber-platform-google-dev")
     oidc_apple_client_id: str = Field(default="com.barberplatform.app")
 

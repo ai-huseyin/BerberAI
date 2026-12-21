@@ -177,7 +177,7 @@ class OutboxEvent(Base):
     __tablename__ = "outbox_events"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending', 'dispatched', 'failed')",
+            "status IN ('pending', 'processing', 'dispatched', 'failed', 'dead_letter')",
             name="outbox_event_status_valid",
         ),
         Index("ix_outbox_events_status_available", "status", "available_at"),
@@ -205,6 +205,10 @@ class OutboxEvent(Base):
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     retry_count: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    dead_lettered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
