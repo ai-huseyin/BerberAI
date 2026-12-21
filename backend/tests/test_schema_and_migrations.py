@@ -40,7 +40,12 @@ EXPECTED_TABLES = {
     "review_moderations",
     "notifications",
     "payments",
+    "cash_payments",
     "refunds",
+    "chargebacks",
+    "shop_psp_onboardings",
+    "payouts",
+    "payment_webhook_events",
     "ledger_entries",
     "loyalty_accounts",
     "loyalty_transactions",
@@ -68,7 +73,11 @@ SHOP_SCOPED_TABLES = {
     "reviews",
     "review_moderations",
     "payments",
+    "cash_payments",
     "refunds",
+    "chargebacks",
+    "shop_psp_onboardings",
+    "payouts",
     "ledger_entries",
     "loyalty_accounts",
     "loyalty_transactions",
@@ -118,6 +127,10 @@ def test_alembic_offline_upgrade_and_downgrade_sql() -> None:
     assert "CREATE TABLE schedule_exceptions" in upgrade_sql
     assert "CREATE TABLE booking_idempotency_keys" in upgrade_sql
     assert "CREATE TABLE outbox_events" in upgrade_sql
+    assert "CREATE TABLE cash_payments" in upgrade_sql
+    assert "CREATE TABLE chargebacks" in upgrade_sql
+    assert "CREATE TABLE payouts" in upgrade_sql
+    assert "CREATE TABLE payment_webhook_events" in upgrade_sql
     assert "ix_bookings_pending_expires" in upgrade_sql
     assert "ex_bookings_no_overlap" in upgrade_sql
     assert "ix_shops_location_gist" in upgrade_sql

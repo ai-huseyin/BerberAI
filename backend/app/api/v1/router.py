@@ -20,6 +20,7 @@ from app.modules.notifications.router import (
     notifications_router,
     waitlist_router,
 )
+from app.modules.payments.router import payments_router
 from app.modules.reviews.router import admin_reviews_router, reviews_router
 from app.modules.scheduling.router import scheduling_router
 from app.modules.services.router import services_router
@@ -49,6 +50,7 @@ api_v1_router.include_router(admin_reviews_router)
 api_v1_router.include_router(notifications_router)
 api_v1_router.include_router(waitlist_router)
 api_v1_router.include_router(admin_notifications_router)
+api_v1_router.include_router(payments_router)
 
 
 class BusinessModel(StrEnum):

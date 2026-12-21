@@ -1,5 +1,6 @@
 """Environment configuration and validation for Barber Platform backend."""
 
+from decimal import Decimal
 from enum import StrEnum
 from functools import lru_cache
 
@@ -55,6 +56,20 @@ class Settings(BaseSettings):
     waitlist_default_offer_ttl_minutes: int = Field(default=15, ge=1, le=240)
     oidc_google_client_id: str = Field(default="barber-platform-google-dev")
     oidc_apple_client_id: str = Field(default="com.barberplatform.app")
+    payments_live_enabled: bool = Field(default=False)
+    payments_live_approval_token: str | None = Field(default=None)
+    payment_webhook_secret: str = Field(default="dev-only-payment-webhook-secret")
+    payment_webhook_tolerance_seconds: int = Field(default=300, ge=30, le=3600)
+    payment_checkout_ttl_minutes: int = Field(default=10, ge=1, le=60)
+    payment_deposit_rate: Decimal = Field(
+        default=Decimal("0.20"), ge=Decimal("0.01"), le=Decimal("1.00")
+    )
+    payment_platform_commission_rate: Decimal = Field(
+        default=Decimal("0.05"), ge=Decimal("0.00"), le=Decimal("0.50")
+    )
+    payment_psp_fee_rate: Decimal = Field(
+        default=Decimal("0.02"), ge=Decimal("0.00"), le=Decimal("0.20")
+    )
 
     @model_validator(mode="after")
     def validate_non_dev_safety(self) -> "Settings":
@@ -71,6 +86,18 @@ class Settings(BaseSettings):
                     raise ValueError(
                         f"{secret_name} must be a strong non-placeholder secret in {self.app_env}"
                     )
+        if self.payments_live_enabled:
+            if self.app_env != AppEnv.PRODUCTION:
+                raise ValueError("payments_live_enabled can only be true in production")
+            if not self.payments_live_approval_token or len(self.payments_live_approval_token) < 16:
+                raise ValueError(
+                    "payments_live_approval_token is required when payments_live_enabled=true"
+                )
+            if (
+                self.payment_webhook_secret.startswith(_INSECURE_SECRET_PREFIXES)
+                or len(self.payment_webhook_secret) < 32
+            ):
+                raise ValueError("payment_webhook_secret must be a strong secret for live payments")
         return self
 
 
