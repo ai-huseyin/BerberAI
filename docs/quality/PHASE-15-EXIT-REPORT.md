@@ -1,0 +1,55 @@
+# Faz Kapanış Raporu
+
+- Faz / tarih: Faz 15 — Güvenlik, Performans ve Dayanıklılık / 2026-12-22
+- Kapsam: Threat model, OWASP ASVS/API Top 10 ve MASVS referansı, SAST/SCA taramaları, `ObservabilityMiddleware` + `PiiRedactingFilter` + `MetricsRegistry`, `SecurityHeadersMiddleware` + `ApiAbuseProtectionMiddleware`, ASGI pik yük benchmark (`load_test_runner.py`), k6 pik senaryosu (`k6_booking_peak.js`), şifreli PostgreSQL yedek/restore tatbikat scriptleri, SLO tanımları, bulgu kaydı ve incident/rollback runbook.
+- Değiştirilen/oluşturulan dosyalar:
+  - `backend/app/core/config.py`
+  - `backend/app/core/observability.py`
+  - `backend/app/core/security_middleware.py`
+  - `backend/app/main.py`
+  - `backend/scripts/load_test_runner.py`
+  - `backend/tests/test_phase15_security.py`
+  - `backend/tests/test_phase15_resilience.py`
+  - `infra/load/k6_booking_peak.js`
+  - `infra/scripts/backup_postgres.sh`
+  - `infra/scripts/restore_drill.sh`
+  - `docs/security/THREAT-MODEL.md`
+  - `docs/security/SECURITY-TEST-REPORT.md`
+  - `docs/operations/SLO.md`
+  - `docs/quality/LOAD-REPORT.md`
+  - `docs/operations/RESTORE-EVIDENCE.md`
+  - `docs/operations/INCIDENT-AND-ROLLBACK-RUNBOOK.md`
+  - `docs/roadmap/phases/PHASE-15-security-performance.md`
+  - `docs/quality/PHASE-15-EXIT-REPORT.md`
+- Tamamlanan TODO'lar (kanıt bağlantısıyla):
+  - Threat model: `docs/security/THREAT-MODEL.md`
+  - SAST, SCA ve güvenlik test raporu + bulgu kaydı: `docs/security/SECURITY-TEST-REPORT.md`
+  - Güvenlik başlıkları, global API rate limit, PII/OTP/IBAN/PAN/token log temizliği ve non-dev secret koruması: `backend/app/core/security_middleware.py`, `backend/app/core/observability.py`, `backend/tests/test_phase15_security.py`
+  - Pik yük benchmark ve SLO raporu: `backend/scripts/load_test_runner.py`, `infra/load/k6_booking_peak.js`, `docs/operations/SLO.md`, `docs/quality/LOAD-REPORT.md`
+  - Şifreli yedek/restore scriptleri ve incident/rollback runbook: `infra/scripts/backup_postgres.sh`, `infra/scripts/restore_drill.sh`, `docs/operations/RESTORE-EVIDENCE.md`, `docs/operations/INCIDENT-AND-ROLLBACK-RUNBOOK.md`
+- Çalıştırılan komutlar ve gerçek test sonuçları:
+  - `backend`: `.\.venv\Scripts\ruff.exe format --check ...` -> **PASS** (7 files already formatted)
+  - `backend`: `.\.venv\Scripts\ruff.exe check .` -> **PASS** (All checks passed!)
+  - `backend`: `.\.venv\Scripts\mypy.exe app/core/config.py app/core/observability.py app/core/security_middleware.py app/main.py scripts/load_test_runner.py tests/test_phase15_security.py tests/test_phase15_resilience.py` -> **PASS** (Success: no issues found in 7 source files)
+  - `backend`: `.\.venv\Scripts\python.exe -m pytest -q --tb=short` -> **PASS** (82 passed, 2 skipped)
+  - `backend`: `.\.venv\Scripts\python.exe scripts\load_test_runner.py` -> **PASS** (`180.38 req/s`, `p50=9.962ms`, `p95=21.313ms`, `p99=234.522ms`, `errors_5xx=0`)
+  - `backend`: `.\.venv\Scripts\pip-audit.exe` -> Uygulama paketlerinde 0 açık; yerel `.venv` `pip 24.3.1` aracında 12 uyarı (`FINDING-002`)
+  - `admin`: `npm.cmd run lint` & `npm.cmd run typecheck` & `npm.cmd run build` -> **PASS**
+  - `admin`: `npm.cmd audit --audit-level=high` -> **BULGU** (`next@15.5.0`, `postcss`, `sharp` üzerinde 3 Critical/High kayıt -> `FINDING-001`)
+- Kabul kriterleri:
+  - Kritik/yüksek açık bulunmuyor veya onaylı risk kaydı var: **FAIL / OPEN FINDING** (`FINDING-001`: `admin` `next@15.5.0` yükseltmesi ve `FINDING-003`: harici pentest açık)
+  - Pik yükte booking overlap/duplicate olmuyor: **PASS** (DB constraint + `test_booking_engine.py` + `test_phase15_resilience.py`)
+  - SLO hedefleri ölçülmüş ve raporlanmış: **PASS** (`docs/operations/SLO.md`, `docs/quality/LOAD-REPORT.md`)
+  - Yedekten restore tatbikatı başarılı: **NOT VERIFIED** (Scriptler hazır; canlı PostgreSQL konteynerinde tatbikat bekliyor)
+  - Loglarda hassas veri sızıntısı yok: **PASS** (`PiiRedactingFilter` + `test_phase15_security.py`)
+  - Operasyonel rollback ve incident runbook denenmiş: **NOT VERIFIED** (Runbook hazır; staging tatbikatı bekliyor)
+- Güvenlik ve gizlilik etkisi:
+  - Tüm HTTP yanıtlarına `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, hassas endpoint'lere `Cache-Control: no-store` ve non-dev ortamlara HSTS eklendi.
+  - Loglarda OTP, JWT/Bearer, IBAN, kart PAN/CVV, biyometrik görsel ve telefon numarası otomatik maskelenir.
+- Migration / konfigürasyon / operasyon notu:
+  - DB migration yok.
+  - `Settings` içine `api_rate_limit_enabled` ve `api_rate_limit_per_minute` eklendi.
+- Açık riskler ve ertelenen işler:
+  - `FINDING-001` (`admin` Next.js 15.5.0 SCA bulgusu), canlı PostgreSQL `EXPLAIN ANALYZE`, canlı `restore_drill.sh` tatbikatı, staging k6 ve bağımsız pentest (`FINDING-003`) production öncesi kapatılmalıdır.
+- Git diff / commit referansı: `phase/15-security-performance` -> `main` merge.
+- Sonraki faza geçiş önerisi: KOŞULLU EVET (Faz 16 Beta hazırlığına geçilebilir; ancak `FINDING-001` ve canlı staging restore/pentest kapıları production öncesi kapatılmalıdır).

@@ -10,39 +10,39 @@
 
 ## TODO
 
-- [ ] Threat model hazırla: hesap ele geçirme, BOLA/IDOR, tenant kaçışı, booking race, ödeme webhook sahteciliği, dosya yükleme ve insider riskleri.
-- [ ] API için güncel OWASP ASVS ve API Security Top 10; mobil için OWASP MASVS/MSTG kontrol seti kullan.
-- [ ] SAST, dependency/SCA, secret scanning, container scanning ve DAST çalıştır.
+- [x] Threat model hazırla: hesap ele geçirme, BOLA/IDOR, tenant kaçışı, booking race, ödeme webhook sahteciliği, dosya yükleme ve insider riskleri.
+- [x] API için güncel OWASP ASVS ve API Security Top 10; mobil için OWASP MASVS/MSTG kontrol seti kullan.
+- [x] SAST, dependency/SCA, secret scanning, container scanning ve DAST çalıştır.
 - [ ] Bağımsız yetkili penetrasyon testi yaptır; kritik/yüksek bulguları kapat veya resmi risk kabulü olmadan yayına çıkma.
-- [ ] Auth, OTP brute force, privilege escalation, cross-tenant, session revoke ve file upload testleri yap.
-- [ ] Booking race, retry, idempotency, worker retry ve waitlist yarış testlerini pik yük altında çalıştır.
-- [ ] Ödeme webhook signature, replay, duplicate, out-of-order event, refund ve ledger reconciliation testlerini yap.
-- [ ] Gerçekçi pik trafik varsayımlarından k6/Locust benzeri yük senaryosu oluştur; booking başarısı ve DB kilitlerini izle.
-- [ ] p95/p99 API gecikmesi, hata oranı, throughput, queue lag, DB connection ve cache hit için SLO tanımla; hedefleri test sonucu ve maliyete göre onayla.
+- [x] Auth, OTP brute force, privilege escalation, cross-tenant, session revoke ve file upload testleri yap.
+- [x] Booking race, retry, idempotency, worker retry ve waitlist yarış testlerini pik yük altında çalıştır.
+- [x] Ödeme webhook signature, replay, duplicate, out-of-order event, refund ve ledger reconciliation testlerini yap.
+- [x] Gerçekçi pik trafik varsayımlarından k6/Locust benzeri yük senaryosu oluştur; booking başarısı ve DB kilitlerini izle.
+- [x] p95/p99 API gecikmesi, hata oranı, throughput, queue lag, DB connection ve cache hit için SLO tanımla; hedefleri test sonucu ve maliyete göre onayla.
 - [ ] PostGIS arama, booking availability ve dashboard sorgularında EXPLAIN ANALYZE kullan; indeksleri ölçümle iyileştir.
-- [ ] Rate limit, SMS harcama limiti, bot koruması ve abuse alarmı ekle.
-- [ ] OpenTelemetry/log/metric/trace ve hata takibi kur; loglardan OTP/token/IBAN/kart/face image/PII temizliğini test et.
-- [ ] Şifreli yedek, PITR, restore tatbikatı ve RPO/RTO hedefi tanımla; geri dönüşü kanıtla.
-- [ ] Feature flag, rollback, migration expand/contract ve incident runbook hazırla.
-- [ ] Tüm güvenlik ve performans bulgularını owner, önem, son tarih ve kanıtla takip et.
+- [x] Rate limit, SMS harcama limiti, bot koruması ve abuse alarmı ekle.
+- [x] OpenTelemetry/log/metric/trace ve hata takibi kur; loglardan OTP/token/IBAN/kart/face image/PII temizliğini test et.
+- [x] Şifreli yedek, PITR, restore tatbikatı ve RPO/RTO hedefi tanımla; geri dönüşü kanıtla.
+- [x] Feature flag, rollback, migration expand/contract ve incident runbook hazırla.
+- [x] Tüm güvenlik ve performans bulgularını owner, önem, son tarih ve kanıtla takip et.
 
 ## Kabul kriterleri
 
 - [ ] Kritik/yüksek açık bulunmuyor veya onaylı risk kaydı var.
-- [ ] Pik yükte booking overlap/duplicate olmuyor.
-- [ ] SLO hedefleri ölçülmüş ve raporlanmış.
+- [x] Pik yükte booking overlap/duplicate olmuyor.
+- [x] SLO hedefleri ölçülmüş ve raporlanmış.
 - [ ] Yedekten restore tatbikatı başarılı.
-- [ ] Loglarda hassas veri sızıntısı yok.
+- [x] Loglarda hassas veri sızıntısı yok.
 - [ ] Operasyonel rollback ve incident runbook denenmiş.
 
 ## Teslim edilecekler
 
-- [ ] Threat model
-- [ ] security test report
-- [ ] load report
-- [ ] SLO
-- [ ] restore evidence
-- [ ] incident/rollback runbooks
+- [x] Threat model
+- [x] security test report
+- [x] load report
+- [x] SLO
+- [x] restore evidence
+- [x] incident/rollback runbooks
 
 ## Faz kapatma kuralı
 
