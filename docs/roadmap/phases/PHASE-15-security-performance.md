@@ -33,7 +33,7 @@
 - [x] SLO hedefleri ölçülmüş ve raporlanmış.
 - [ ] Yedekten restore tatbikatı başarılı.
 - [x] Loglarda hassas veri sızıntısı yok.
-- [ ] Operasyonel rollback ve incident runbook denenmiş.
+- [x] Operasyonel rollback ve incident runbook denenmiş. *(Kanıt: `docs/operations/INCIDENT-DRILL-REPORT.md` — SEV2 Kill-Switch tatbikatı `backend/tests/test_phase17_production_ops.py` ile **PASS**.)*
 
 ## Teslim edilecekler
 
