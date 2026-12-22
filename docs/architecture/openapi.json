@@ -2403,6 +2403,43 @@
         "title": "ExportJobResponse",
         "type": "object"
       },
+      "FaceShape": {
+        "description": "Supported coarse face shape categories for non-biometric style matching.",
+        "enum": [
+          "oval",
+          "round",
+          "square",
+          "heart",
+          "diamond",
+          "oblong"
+        ],
+        "title": "FaceShape",
+        "type": "string"
+      },
+      "FeedbackIssueCategory": {
+        "description": "Non-sensitive quality/error categories for style recommendation feedback.",
+        "enum": [
+          "none",
+          "lighting_issue",
+          "texture_mismatch",
+          "face_shape_mismatch",
+          "camera_quality",
+          "not_my_style",
+          "other"
+        ],
+        "title": "FeedbackIssueCategory",
+        "type": "string"
+      },
+      "HairLength": {
+        "description": "Target hair length categories.",
+        "enum": [
+          "short",
+          "medium",
+          "long"
+        ],
+        "title": "HairLength",
+        "type": "string"
+      },
       "HairModelSnapshot": {
         "description": "Optional hair model / style reference captured on booking creation.",
         "properties": {
@@ -2442,6 +2479,17 @@
         ],
         "title": "HairModelSnapshot",
         "type": "object"
+      },
+      "HairTexture": {
+        "description": "Supported hair texture categories.",
+        "enum": [
+          "straight",
+          "wavy",
+          "curly",
+          "coily"
+        ],
+        "title": "HairTexture",
+        "type": "string"
       },
       "LedgerEntryResponse": {
         "description": "Single append-only ledger entry.",
@@ -3178,6 +3226,16 @@
         ],
         "title": "LoyaltyTransactionResponse",
         "type": "object"
+      },
+      "MaintenanceLevel": {
+        "description": "Daily styling effort required.",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "MaintenanceLevel",
+        "type": "string"
       },
       "MfaEnrollResponse": {
         "properties": {
@@ -8847,6 +8905,439 @@
           "step_up_valid_seconds"
         ],
         "title": "StepUpResponse",
+        "type": "object"
+      },
+      "StyleCatalogueItem": {
+        "description": "Curated hair style entry in the platform catalogue.",
+        "properties": {
+          "barber_notes_template": {
+            "maxLength": 240,
+            "minLength": 4,
+            "title": "Barber Notes Template",
+            "type": "string"
+          },
+          "estimated_duration_minutes": {
+            "maximum": 180.0,
+            "minimum": 10.0,
+            "title": "Estimated Duration Minutes",
+            "type": "integer"
+          },
+          "hair_length": {
+            "$ref": "#/components/schemas/HairLength"
+          },
+          "maintenance_level": {
+            "$ref": "#/components/schemas/MaintenanceLevel"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "short_description": {
+            "maxLength": 280,
+            "minLength": 4,
+            "title": "Short Description",
+            "type": "string"
+          },
+          "style_code": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Style Code",
+            "type": "string"
+          },
+          "suggested_service_category": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Suggested Service Category",
+            "type": "string"
+          },
+          "suitable_face_shapes": {
+            "items": {
+              "$ref": "#/components/schemas/FaceShape"
+            },
+            "minItems": 1,
+            "title": "Suitable Face Shapes",
+            "type": "array"
+          },
+          "suitable_hair_textures": {
+            "items": {
+              "$ref": "#/components/schemas/HairTexture"
+            },
+            "minItems": 1,
+            "title": "Suitable Hair Textures",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "style_code",
+          "name",
+          "short_description",
+          "suitable_face_shapes",
+          "suitable_hair_textures",
+          "hair_length",
+          "maintenance_level",
+          "estimated_duration_minutes",
+          "suggested_service_category",
+          "barber_notes_template"
+        ],
+        "title": "StyleCatalogueItem",
+        "type": "object"
+      },
+      "StyleCatalogueResponse": {
+        "description": "Full hair style catalogue with privacy and limitation notice.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StyleCatalogueItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "privacy_notice": {
+            "$ref": "#/components/schemas/StylePrivacyNotice"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "privacy_notice"
+        ],
+        "title": "StyleCatalogueResponse",
+        "type": "object"
+      },
+      "StyleFeedbackRequest": {
+        "additionalProperties": false,
+        "description": "Aggregate quality feedback payload (strictly no photos, biometrics, or sensitive traits).",
+        "properties": {
+          "hair_texture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HairTexture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "helpful": {
+            "title": "Helpful",
+            "type": "boolean"
+          },
+          "input_mode": {
+            "enum": [
+              "manual",
+              "on_device"
+            ],
+            "title": "Input Mode",
+            "type": "string"
+          },
+          "issue_category": {
+            "$ref": "#/components/schemas/FeedbackIssueCategory",
+            "default": "none"
+          },
+          "lighting_condition": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "normal",
+                  "bright"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lighting Condition"
+          },
+          "on_device_latency_ms": {
+            "anyOf": [
+              {
+                "maximum": 60000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Device Latency Ms"
+          },
+          "style_code": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Style Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style_code",
+          "input_mode",
+          "helpful"
+        ],
+        "title": "StyleFeedbackRequest",
+        "type": "object"
+      },
+      "StyleFeedbackResponse": {
+        "description": "Confirmation for recorded non-PII quality feedback.",
+        "properties": {
+          "helpful": {
+            "title": "Helpful",
+            "type": "boolean"
+          },
+          "input_mode": {
+            "enum": [
+              "manual",
+              "on_device"
+            ],
+            "title": "Input Mode",
+            "type": "string"
+          },
+          "recorded": {
+            "default": true,
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "style_code": {
+            "title": "Style Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style_code",
+          "input_mode",
+          "helpful",
+          "recorded_at"
+        ],
+        "title": "StyleFeedbackResponse",
+        "type": "object"
+      },
+      "StylePrivacyNotice": {
+        "description": "Machine-readable privacy & limitation notice returned with catalogue/recommendations.",
+        "properties": {
+          "data_processed": {
+            "title": "Data Processed",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "face_recognition_enabled": {
+            "default": false,
+            "title": "Face Recognition Enabled",
+            "type": "boolean"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "sensitive_attribute_inference_enabled": {
+            "default": false,
+            "title": "Sensitive Attribute Inference Enabled",
+            "type": "boolean"
+          },
+          "server_photo_retention_seconds": {
+            "default": 0,
+            "maximum": 0.0,
+            "minimum": 0.0,
+            "title": "Server Photo Retention Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "purpose",
+          "data_processed",
+          "disclaimer"
+        ],
+        "title": "StylePrivacyNotice",
+        "type": "object"
+      },
+      "StyleQualityMetricsResponse": {
+        "description": "Aggregate quality and error metrics for monitoring recommendation accuracy.",
+        "properties": {
+          "avg_on_device_latency_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg On Device Latency Ms"
+          },
+          "by_hair_texture_total": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Hair Texture Total",
+            "type": "object"
+          },
+          "by_issue_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Issue Category",
+            "type": "object"
+          },
+          "helpful_count": {
+            "minimum": 0.0,
+            "title": "Helpful Count",
+            "type": "integer"
+          },
+          "helpful_rate": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Helpful Rate",
+            "type": "number"
+          },
+          "total_feedback_count": {
+            "minimum": 0.0,
+            "title": "Total Feedback Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_feedback_count",
+          "helpful_count",
+          "helpful_rate"
+        ],
+        "title": "StyleQualityMetricsResponse",
+        "type": "object"
+      },
+      "StyleRecommendationItem": {
+        "description": "Single advisory recommendation item.",
+        "properties": {
+          "advisory_note": {
+            "title": "Advisory Note",
+            "type": "string"
+          },
+          "match_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Match Reasons",
+            "type": "array"
+          },
+          "match_score": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Match Score",
+            "type": "number"
+          },
+          "style": {
+            "$ref": "#/components/schemas/StyleCatalogueItem"
+          }
+        },
+        "required": [
+          "style",
+          "match_score",
+          "advisory_note"
+        ],
+        "title": "StyleRecommendationItem",
+        "type": "object"
+      },
+      "StyleRecommendationRequest": {
+        "additionalProperties": false,
+        "description": "Manual / non-PII preference request. Rejects extra fields such as photos or biometrics.",
+        "properties": {
+          "face_shape": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FaceShape"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hair_texture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HairTexture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "default": 5,
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "maintenance_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaintenanceLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preferred_length": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HairLength"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "StyleRecommendationRequest",
+        "type": "object"
+      },
+      "StyleRecommendationResponse": {
+        "description": "Advisory recommendations with explicit non-authoritative disclaimer.",
+        "properties": {
+          "input_mode": {
+            "const": "manual",
+            "default": "manual",
+            "title": "Input Mode",
+            "type": "string"
+          },
+          "privacy_notice": {
+            "$ref": "#/components/schemas/StylePrivacyNotice"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/StyleRecommendationItem"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "recommendations",
+          "privacy_notice"
+        ],
+        "title": "StyleRecommendationResponse",
         "type": "object"
       },
       "SupportTicketCreateRequest": {
@@ -27539,6 +28030,408 @@
         "summary": "Upsert weekly working hours for a shop or a specific staff member",
         "tags": [
           "scheduling"
+        ]
+      }
+    },
+    "/api/v1/style-assistant/catalogue": {
+      "get": {
+        "operationId": "get_style_catalogue_api_v1_style_assistant_catalogue_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StyleCatalogueResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List curated hair style catalogue with privacy and limitation notice",
+        "tags": [
+          "style-assistant"
+        ]
+      }
+    },
+    "/api/v1/style-assistant/feedback": {
+      "post": {
+        "operationId": "record_style_feedback_api_v1_style_assistant_feedback_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StyleFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StyleFeedbackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Record non-PII style recommendation quality feedback",
+        "tags": [
+          "style-assistant"
+        ]
+      }
+    },
+    "/api/v1/style-assistant/quality-metrics": {
+      "get": {
+        "operationId": "get_style_quality_metrics_api_v1_style_assistant_quality_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StyleQualityMetricsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Return aggregate non-PII quality and error metrics for style recommendations",
+        "tags": [
+          "style-assistant"
+        ]
+      }
+    },
+    "/api/v1/style-assistant/recommendations": {
+      "post": {
+        "operationId": "recommend_styles_api_v1_style_assistant_recommendations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StyleRecommendationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StyleRecommendationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Compute stateless advisory hair style recommendations from manual preferences",
+        "tags": [
+          "style-assistant"
         ]
       }
     },

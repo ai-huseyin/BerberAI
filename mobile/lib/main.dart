@@ -14,6 +14,9 @@ import 'package:barber_platform_mobile/features/customer/customer_repository.dar
 import 'package:barber_platform_mobile/features/customer/my_bookings_screen.dart';
 import 'package:barber_platform_mobile/features/customer/shop_detail_booking_screen.dart';
 import 'package:barber_platform_mobile/features/customer/shop_discovery_screen.dart';
+import 'package:barber_platform_mobile/features/style_assistant/style_assistant_models.dart';
+import 'package:barber_platform_mobile/features/style_assistant/style_assistant_repository.dart';
+import 'package:barber_platform_mobile/features/style_assistant/style_assistant_screen.dart';
 import 'package:flutter/material.dart';
 
 void main() {
@@ -70,6 +73,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
   late final ThemeController _themeController;
   late final CustomerRepository _customerRepository;
   late final BarberRepository _barberRepository;
+  late final StyleAssistantRepository _styleAssistantRepository;
 
   @override
   void initState() {
@@ -88,6 +92,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
     _themeController = widget.themeController ?? ThemeController();
     _customerRepository = CustomerRepository(apiClient: _apiClient);
     _barberRepository = BarberRepository(apiClient: _apiClient);
+    _styleAssistantRepository = StyleAssistantRepository(apiClient: _apiClient);
 
     if (!widget.skipBootstrap) {
       _sessionController.bootstrap();
@@ -127,6 +132,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
                 themeController: _themeController,
                 customerRepository: _customerRepository,
                 barberRepository: _barberRepository,
+                styleAssistantRepository: _styleAssistantRepository,
               );
             },
           ),
@@ -142,12 +148,14 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.themeController,
     required this.customerRepository,
     required this.barberRepository,
+    required this.styleAssistantRepository,
   });
 
   final SessionController sessionController;
   final ThemeController themeController;
   final CustomerRepository customerRepository;
   final BarberRepository barberRepository;
+  final StyleAssistantRepository styleAssistantRepository;
 
   @override
   State<_AuthenticatedShell> createState() => _AuthenticatedShellState();
@@ -155,6 +163,7 @@ class _AuthenticatedShell extends StatefulWidget {
 
 class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   int _tabIndex = 0;
+  HairModelBookingDraft? _pendingHairModel;
 
   @override
   Widget build(BuildContext context) {
@@ -185,13 +194,24 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
                     builder: (_) => ShopDetailBookingScreen(
                       shopId: shop.id,
                       repository: widget.customerRepository,
+                      initialHairModel: _pendingHairModel,
                       onBookingCreated: (_) {
+                        setState(() => _pendingHairModel = null);
                         Navigator.of(context).pop();
-                        setState(() => _tabIndex = 1);
+                        setState(() => _tabIndex = 2);
                       },
                     ),
                   ),
                 );
+              },
+            ),
+            StyleAssistantScreen(
+              repository: widget.styleAssistantRepository,
+              onTransferToBooking: (draft) {
+                setState(() {
+                  _pendingHairModel = draft;
+                  _tabIndex = 0;
+                });
               },
             ),
             MyBookingsScreen(repository: widget.customerRepository),
@@ -227,6 +247,10 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
                 NavigationDestination(
                   icon: Icon(Icons.explore_outlined),
                   label: 'Keşfet',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.face_retouching_natural),
+                  label: 'Stil Asistanı',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.event_note_outlined),

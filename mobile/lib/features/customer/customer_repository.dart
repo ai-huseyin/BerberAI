@@ -1,5 +1,6 @@
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/features/customer/customer_models.dart';
+import 'package:barber_platform_mobile/features/style_assistant/style_assistant_models.dart';
 
 class CustomerRepository {
   CustomerRepository({required ApiClient apiClient}) : _apiClient = apiClient;
@@ -72,6 +73,7 @@ class CustomerRepository {
     required DateTime startAtUtc,
     required String idempotencyKey,
     String? staffProfileId,
+    HairModelBookingDraft? hairModel,
   }) async {
     final json = await _apiClient.postJson(
       '/bookings',
@@ -82,6 +84,7 @@ class CustomerRepository {
         'start_at': startAtUtc.toUtc().toIso8601String(),
         'booking_source': 'app',
         if (staffProfileId != null) 'staff_profile_id': staffProfileId,
+        if (hairModel != null) 'hair_model': hairModel.toJson(),
       },
     );
     return BookingRecord.fromJson(json);
