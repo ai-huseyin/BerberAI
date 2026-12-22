@@ -26,19 +26,19 @@
 
 ## Kabul kriterleri
 
-- [ ] Kontrollü beta/iç test sonuçları raporlanmış.
-- [ ] İmzalı release `.apk` çıktısı üretilmiş, gerçek Android cihazda kurulumu doğrulanmış ve imza anahtarları güvenli saklanıyor.
-- [ ] Gizlilik/KVKK metinleri gerçek veri akışıyla eşleşiyor.
-- [ ] UGC moderation ve account deletion kontrolleri test edilmiş.
-- [ ] Production rollout için onay ve rollback planı var.
+- [ ] Kontrollü beta/iç test sonuçları raporlanmış. *(QA matrisi ve dağıtım akışı hazır; gerçek kullanıcı/saha beta sonuçları APK dağıtımı sonrası doldurulacak — **NOT VERIFIED**.)*
+- [ ] İmzalı release `.apk` çıktısı üretilmiş, gerçek Android cihazda kurulumu doğrulanmış ve imza anahtarları güvenli saklanıyor. *(CI `.github/workflows/mobile-beta-apk.yml` ve `mobile/android/key.properties.example` hazır; yerel Flutter/Android SDK ve fiziksel cihaz olmadığı için **NOT VERIFIED**.)*
+- [x] Gizlilik/KVKK metinleri gerçek veri akışıyla eşleşiyor. *(Kanıt: `docs/legal/PRIVACY-KVKK-TERMS-PACK.md` ve `mobile/lib/features/auth/legal_and_support_screen.dart`; harici hukuk/KVKK uzman incelemesi ayrı TODO'da açık.)*
+- [x] UGC moderation ve account deletion kontrolleri test edilmiş. *(Kanıt: `backend/tests/test_phase16_release_gates.py`, `backend/tests/test_reviews_nlp.py` -> **PASS**; mobil `account_deletion_and_legal_test.dart` CI `mobile-quality` ile doğrulanacak.)*
+- [x] Production rollout için onay ve rollback planı var. *(Kanıt: `docs/operations/ROLLOUT-AND-ROLLBACK-PLAN.md`, `docs/operations/INCIDENT-AND-ROLLBACK-RUNBOOK.md`)*
 
 ## Teslim edilecekler
 
-- [ ] Beta builds
-- [ ] İmzalı Android APK çıktısı (release `.apk` + SHA-256 checksum)
-- [ ] privacy/legal pack
-- [ ] QA report
-- [ ] rollout/rollback plan
+- [ ] Beta builds *(CI `.github/workflows/mobile-beta-apk.yml` hazır; gerçek build çıktısı SDK/CI koşumu bekliyor.)*
+- [ ] İmzalı Android APK çıktısı (release `.apk` + SHA-256 checksum) *(Yerel Flutter/Android SDK olmadığı için **NOT VERIFIED**.)*
+- [x] privacy/legal pack (`docs/legal/PRIVACY-KVKK-TERMS-PACK.md`)
+- [x] QA report (`docs/quality/PHASE-16-QA-REPORT.md`)
+- [x] rollout/rollback plan (`docs/operations/ROLLOUT-AND-ROLLBACK-PLAN.md`)
 
 ## Özel notlar
 
