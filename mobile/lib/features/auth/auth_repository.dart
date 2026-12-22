@@ -83,4 +83,23 @@ class AuthRepository {
         .map((e) => ShopMembershipSummary.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  Future<AccountDeletionResult> requestAccountDeletion({String? reason}) async {
+    final json = await _apiClient.postJson(
+      '/auth/account/delete-request',
+      body: <String, dynamic>{
+        if (reason != null && reason.trim().isNotEmpty)
+          'reason': reason.trim(),
+      },
+    );
+    return AccountDeletionResult.fromJson(json);
+  }
+
+  Future<AccountDeletionResult> confirmAccountDeletion(String requestId) async {
+    final json = await _apiClient.postJson(
+      '/auth/account/delete-confirm/$requestId',
+      body: <String, dynamic>{},
+    );
+    return AccountDeletionResult.fromJson(json);
+  }
 }

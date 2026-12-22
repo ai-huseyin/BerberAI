@@ -1,0 +1,6 @@
+# Copy to mobile/android/key.properties (gitignored) for local release signing.
+# Never commit real passwords or keystore files.
+storePassword=REPLACE_WITH_KEYSTORE_PASSWORD
+keyPassword=REPLACE_WITH_KEY_PASSWORD
+keyAlias=barber_release
+storeFile=../keystore/barber-release.jks

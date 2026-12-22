@@ -1,0 +1,91 @@
+name: Mobile Beta APK Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Staging/Beta API Base URL"
+        required: true
+        default: "https://staging-api.barberplatform.example"
+      app_channel:
+        description: "Distribution channel label"
+        required: true
+        default: "beta"
+  push:
+    tags:
+      - "beta-v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-beta-apk:
+    name: Build Signed Android Beta APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+
+      - name: Bootstrap Android platform files if absent
+        run: |
+          if [ ! -d "android/app" ]; then
+            flutter create --platforms=android --org com.barberplatform --project-name barber_platform_mobile .
+          fi
+
+      - name: Install dependencies and verify tests
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Configure release signing (when CI secrets are provided)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/barber-release.jks
+            cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=../barber-release.jks
+          EOF
+          else
+            echo "WARNING: ANDROID_KEYSTORE_BASE64 not set; building with debug/unsigned fallback for CI verification only."
+          fi
+
+      - name: Build universal & split-per-abi release APKs
+        run: |
+          API_URL="${{ github.event.inputs.api_base_url || 'https://staging-api.barberplatform.example' }}"
+          flutter build apk --release --dart-define=API_BASE_URL="$API_URL"
+          flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_URL"
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd build/app/outputs/flutter-apk
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload APK and SHA-256 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: barber-mobile-beta-apk
+          path: |
+            mobile/build/app/outputs/flutter-apk/*.apk
+            mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+          retention-days: 14

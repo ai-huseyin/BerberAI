@@ -47,6 +47,28 @@ class UserProfile {
   final bool mfaEnabled;
 }
 
+class AccountDeletionResult {
+  const AccountDeletionResult({
+    required this.requestId,
+    required this.status,
+    this.anonymizedAt,
+  });
+
+  factory AccountDeletionResult.fromJson(Map<String, dynamic> json) {
+    final rawAnonymized = json['anonymized_at'] as String?;
+    return AccountDeletionResult(
+      requestId: json['request_id'] as String,
+      status: json['status'] as String,
+      anonymizedAt:
+          rawAnonymized != null ? DateTime.parse(rawAnonymized) : null,
+    );
+  }
+
+  final String requestId;
+  final String status;
+  final DateTime? anonymizedAt;
+}
+
 class ShopMembershipSummary {
   const ShopMembershipSummary({
     required this.membershipId,

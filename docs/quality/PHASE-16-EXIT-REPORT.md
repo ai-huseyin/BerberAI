@@ -1,0 +1,51 @@
+# Faz Kapanış Raporu
+
+- Faz / tarih: Faz 16 — Beta, APK çıktısı ve yayın / 2026-12-22
+- Kapsam: Mobil paket kimliği/sürümleme/ikon/imzalama standardı, imzalı Beta APK CI iş akışı, uygulama içi gizlilik/KVKK/izin/destek ekranı (`LegalAndSupportScreen`) ve 2 adımlı KVKK hesap silme akışı (`deleteAccount`), backend yayın kapısı testleri, gizlilik/KVKK/hizmet koşulları paketi, rol bazlı QA raporu ve aşamalı rollout/rollback planı.
+- Değiştirilen/oluşturulan dosyalar:
+  - `.gitignore`
+  - `.github/workflows/mobile-beta-apk.yml`
+  - `mobile/android/key.properties.example`
+  - `mobile/lib/features/auth/auth_models.dart`
+  - `mobile/lib/features/auth/auth_repository.dart`
+  - `mobile/lib/core/auth/session_controller.dart`
+  - `mobile/lib/features/auth/legal_and_support_screen.dart`
+  - `mobile/lib/features/auth/context_switcher_screen.dart`
+  - `mobile/test/account_deletion_and_legal_test.dart`
+  - `backend/tests/test_phase16_release_gates.py`
+  - `docs/engineering/MOBILE-RELEASE-AND-SIGNING.md`
+  - `docs/legal/PRIVACY-KVKK-TERMS-PACK.md`
+  - `docs/quality/PHASE-16-QA-REPORT.md`
+  - `docs/operations/ROLLOUT-AND-ROLLBACK-PLAN.md`
+  - `docs/roadmap/phases/PHASE-16-beta-store-release.md`
+  - `docs/quality/PHASE-16-EXIT-REPORT.md`
+- Tamamlanan TODO'lar (kanıt bağlantısıyla):
+  - Paket kimliği, sürümleme, ikon, Android imzalama & Windows iOS kısıtı dokümanı: `docs/engineering/MOBILE-RELEASE-AND-SIGNING.md`, `mobile/android/key.properties.example`
+  - Kontrollü beta dağıtım & imzalı APK CI iş akışı: `.github/workflows/mobile-beta-apk.yml`, `docs/operations/ROLLOUT-AND-ROLLBACK-PLAN.md`
+  - Uygulama içi gizlilik/izin açıklamaları/destek ve KVKK hesap silme akışı: `mobile/lib/features/auth/legal_and_support_screen.dart`, `mobile/lib/features/auth/context_switcher_screen.dart`, `mobile/lib/core/auth/session_controller.dart`, `mobile/test/account_deletion_and_legal_test.dart`
+  - Rol bazlı QA raporu ve yayın kapısı testleri: `docs/quality/PHASE-16-QA-REPORT.md`, `backend/tests/test_phase16_release_gates.py`
+  - Gizlilik/KVKK/hizmet koşulları/iptal-iade paketi (teknik akış eşleşmesi): `docs/legal/PRIVACY-KVKK-TERMS-PACK.md`
+- Çalıştırılan komutlar ve gerçek test sonuçları:
+  - `backend`: `.\.venv\Scripts\ruff.exe format --check tests\test_phase16_release_gates.py` -> **PASS** (1 file already formatted)
+  - `backend`: `.\.venv\Scripts\ruff.exe check .` -> **PASS** (All checks passed!)
+  - `backend`: `.\.venv\Scripts\mypy.exe app scripts tests\test_phase16_release_gates.py` -> **PASS** (Success: no issues found in 98 source files)
+  - `backend`: `.\.venv\Scripts\python.exe -m pytest -q --tb=short` -> **PASS** (85 passed, 2 skipped)
+  - `admin`: `npm.cmd run lint` & `npm.cmd run typecheck` & `npm.cmd run build` -> **PASS** (9 static pages generated)
+  - `mobile`: `flutter analyze` / `flutter test` / `flutter build apk --release` -> **NOT VERIFIED** (yerel Windows ortamında `flutter`/`dart`/`android` SDK kurulu değil; CI `mobile-quality` ve `mobile-beta-apk.yml` üzerinden doğrulanacak)
+- Kabul kriterleri:
+  - Kontrollü beta/iç test sonuçları raporlanmış: **NOT VERIFIED** (QA matrisi ve dağıtım akışı hazır; gerçek kullanıcı/saha beta sonuçları APK dağıtımı sonrası doldurulacak)
+  - İmzalı release `.apk` çıktısı üretilmiş, gerçek Android cihazda kurulumu doğrulanmış ve imza anahtarları güvenli saklanıyor: **NOT VERIFIED** (CI `.github/workflows/mobile-beta-apk.yml` ve `key.properties.example` hazır; yerel SDK ve fiziksel cihaz olmadığı için gerçek `.apk` üretimi ve cihaz kurulumu henüz çalıştırılmadı)
+  - Gizlilik/KVKK metinleri gerçek veri akışıyla eşleşiyor: **PASS** (`docs/legal/PRIVACY-KVKK-TERMS-PACK.md` ve `LegalAndSupportScreen` kod/tablo akışıyla eşleşti; harici hukuk/KVKK uzman onayı bekleniyor)
+  - UGC moderation ve account deletion kontrolleri test edilmiş: **PASS** (`test_phase16_release_gates.py`, `test_reviews_nlp.py`; mobil widget testi `account_deletion_and_legal_test.dart` CI `mobile-quality` üzerinde çalışacak)
+  - Production rollout için onay ve rollback planı var: **PASS** (`docs/operations/ROLLOUT-AND-ROLLBACK-PLAN.md`, `docs/operations/INCIDENT-AND-ROLLBACK-RUNBOOK.md`)
+- Güvenlik ve gizlilik etkisi:
+  - İmzalama anahtarları ve `key.properties` `.gitignore` ile engellendi; `PAYMENTS_LIVE_ENABLED=false` staging/beta ortamlarında zorunlu kılındı.
+  - Kullanıcılar uygulama içinden 2 adımlı KVKK hesap silme ve tüm izin/gizlilik/destek açıklamalarına doğrudan erişebilir.
+- Migration / konfigürasyon / operasyon notu:
+  - DB migration yok.
+  - GitHub Actions `mobile-beta-apk.yml` için `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` secret'ları tanımlanmalıdır.
+- Açık riskler ve ertelenen işler:
+  - Yerel Flutter/Android SDK eksikliği nedeniyle `mobile` analyze/test ve gerçek `.apk` build + fiziksel cihaz kurulumu CI/saha adımına bırakıldı.
+  - Harici hukuk/KVKK uzman incelemesi, saha beta testi, canlı PostgreSQL restore tatbikatı (`PHASE-15`) ve `FINDING-001` (`admin` Next.js 15.5.0 güncellemesi) production öncesi kapatılmalıdır.
+- Git diff / commit referansı: `phase/16-beta-store-release` -> `main` merge.
+- Sonraki faza geçiş önerisi: KOŞULLU EVET (CI üzerinde `mobile-quality` ve `mobile-beta-apk.yml` çıktısı alınıp fiziksel Android cihazda doğrulandıktan sonra Faz 17 canlı işletime geçilebilir).

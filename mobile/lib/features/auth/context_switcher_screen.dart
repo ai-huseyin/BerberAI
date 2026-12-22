@@ -1,6 +1,8 @@
 import 'package:barber_platform_mobile/core/auth/session_controller.dart';
+import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/features/auth/auth_models.dart';
+import 'package:barber_platform_mobile/features/auth/legal_and_support_screen.dart';
 import 'package:flutter/material.dart';
 
 /// Allows users with multiple roles/shops to securely switch active context
@@ -116,14 +118,84 @@ class ContextSwitcherScreen extends StatelessWidget {
             },
           ),
           const SizedBox(height: AppSpacing.lg),
+          Card(
+            child: ListTile(
+              key: const Key('legal-and-support-button'),
+              leading: const Icon(Icons.policy_outlined),
+              title: const Text('Gizlilik, İzinler ve Destek'),
+              subtitle: const Text(
+                'KVKK aydınlatma, izin açıklamaları ve destek adresi',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LegalAndSupportScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
           OutlinedButton.icon(
             key: const Key('logout-button'),
             onPressed: sessionController.logout,
             icon: const Icon(Icons.logout),
             label: const Text('Çıkış Yap'),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          TextButton.icon(
+            key: const Key('delete-account-button'),
+            onPressed: () => _confirmDeleteAccount(context),
+            icon: const Icon(Icons.delete_forever_outlined),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            label: const Text('Hesabımı Sil (KVKK)'),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Hesabı Kalıcı Olarak Sil'),
+          content: const Text(
+            'Hesabınız ve kimlik bilgileriniz KVKK kapsamında kalıcı olarak '
+            'silinecek/anonimleştirilecek ve tüm oturumlarınız kapatılacaktır. '
+            'Yasal saklama kapsamındaki finansal kayıtlar kimliğinizden '
+            'ayrıştırılarak tutulur. Devam etmek istiyor musunuz?',
+          ),
+          actions: [
+            TextButton(
+              key: const Key('delete-account-cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Vazgeç'),
+            ),
+            ElevatedButton(
+              key: const Key('delete-account-confirm'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Hesabımı Sil'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    try {
+      await sessionController.deleteAccount(reason: 'user_in_app_request');
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message)),
+        );
+      }
+    }
   }
 }
