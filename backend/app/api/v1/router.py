@@ -13,6 +13,11 @@ from app.core.api_standards import (
     ErrorEnvelope,
     MoneyAmount,
 )
+from app.modules.admin.router import (
+    admin_router,
+    shop_analytics_router,
+    support_router,
+)
 from app.modules.bookings.router import bookings_router
 from app.modules.identity.router import auth_router
 from app.modules.notifications.router import (
@@ -53,6 +58,9 @@ api_v1_router.include_router(waitlist_router)
 api_v1_router.include_router(admin_notifications_router)
 api_v1_router.include_router(payments_router)
 api_v1_router.include_router(trust_loyalty_router)
+api_v1_router.include_router(admin_router)
+api_v1_router.include_router(support_router)
+api_v1_router.include_router(shop_analytics_router)
 
 
 class BusinessModel(StrEnum):
