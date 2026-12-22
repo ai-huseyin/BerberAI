@@ -3,6 +3,8 @@ import 'package:barber_platform_mobile/core/auth/session_controller.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/core/widgets/async_state_view.dart';
+import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_repository.dart';
+import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_screen.dart';
 import 'package:barber_platform_mobile/features/auth/auth_models.dart';
 import 'package:barber_platform_mobile/features/auth/auth_repository.dart';
 import 'package:barber_platform_mobile/features/auth/context_switcher_screen.dart';
@@ -74,6 +76,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
   late final CustomerRepository _customerRepository;
   late final BarberRepository _barberRepository;
   late final StyleAssistantRepository _styleAssistantRepository;
+  late final ArTryOnRepository _arTryOnRepository;
 
   @override
   void initState() {
@@ -93,6 +96,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
     _customerRepository = CustomerRepository(apiClient: _apiClient);
     _barberRepository = BarberRepository(apiClient: _apiClient);
     _styleAssistantRepository = StyleAssistantRepository(apiClient: _apiClient);
+    _arTryOnRepository = ArTryOnRepository(apiClient: _apiClient);
 
     if (!widget.skipBootstrap) {
       _sessionController.bootstrap();
@@ -133,6 +137,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
                 customerRepository: _customerRepository,
                 barberRepository: _barberRepository,
                 styleAssistantRepository: _styleAssistantRepository,
+                arTryOnRepository: _arTryOnRepository,
               );
             },
           ),
@@ -149,6 +154,7 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.customerRepository,
     required this.barberRepository,
     required this.styleAssistantRepository,
+    required this.arTryOnRepository,
   });
 
   final SessionController sessionController;
@@ -156,6 +162,7 @@ class _AuthenticatedShell extends StatefulWidget {
   final CustomerRepository customerRepository;
   final BarberRepository barberRepository;
   final StyleAssistantRepository styleAssistantRepository;
+  final ArTryOnRepository arTryOnRepository;
 
   @override
   State<_AuthenticatedShell> createState() => _AuthenticatedShellState();
@@ -207,6 +214,23 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
             ),
             StyleAssistantScreen(
               repository: widget.styleAssistantRepository,
+              onOpenArTryOn: (styleCode) {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ArTryOnScreen(
+                      repository: widget.arTryOnRepository,
+                      initialStyleCode: styleCode,
+                      onTransferToBooking: (draft) {
+                        Navigator.of(context).pop();
+                        setState(() {
+                          _pendingHairModel = draft;
+                          _tabIndex = 0;
+                        });
+                      },
+                    ),
+                  ),
+                );
+              },
               onTransferToBooking: (draft) {
                 setState(() {
                   _pendingHairModel = draft;

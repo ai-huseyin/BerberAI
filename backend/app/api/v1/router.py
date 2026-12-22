@@ -18,6 +18,7 @@ from app.modules.admin.router import (
     shop_analytics_router,
     support_router,
 )
+from app.modules.ar_try_on.router import ar_try_on_router
 from app.modules.bookings.router import bookings_router
 from app.modules.identity.router import auth_router
 from app.modules.notifications.router import (
@@ -63,6 +64,7 @@ api_v1_router.include_router(admin_router)
 api_v1_router.include_router(support_router)
 api_v1_router.include_router(shop_analytics_router)
 api_v1_router.include_router(style_assistant_router)
+api_v1_router.include_router(ar_try_on_router)
 
 
 class BusinessModel(StrEnum):

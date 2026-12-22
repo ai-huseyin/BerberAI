@@ -11,6 +11,7 @@ class StyleAssistantScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.onTransferToBooking,
+    this.onOpenArTryOn,
     this.permissionGateway,
     this.cameraSampler = const DefaultOnDeviceCameraSampler(),
     this.analyzer = const OnDeviceStyleAnalyzer(),
@@ -18,6 +19,7 @@ class StyleAssistantScreen extends StatefulWidget {
 
   final StyleAssistantRepository repository;
   final ValueChanged<HairModelBookingDraft> onTransferToBooking;
+  final ValueChanged<String>? onOpenArTryOn;
   final PermissionGateway? permissionGateway;
   final OnDeviceCameraSampler cameraSampler;
   final OnDeviceStyleAnalyzer analyzer;
@@ -476,6 +478,13 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.xs),
+                if (widget.onOpenArTryOn != null)
+                  OutlinedButton.icon(
+                    key: Key('ar-try-on-${style.styleCode}'),
+                    onPressed: () => widget.onOpenArTryOn!(style.styleCode),
+                    icon: const Icon(Icons.view_in_ar_outlined),
+                    label: const Text('AR Dene'),
+                  ),
                 IconButton(
                   key: Key('feedback-helpful-${style.styleCode}'),
                   tooltip: 'Öneri faydalı',

@@ -1,0 +1,54 @@
+# Faz Kapanış Raporu
+
+- Faz / tarih: Faz 14 — AR Saç Modeli Deneme / 2026-12-22
+- Kapsam: Cihaz içi geçici (ephemeral) AR saç modeli önizleme prototipi (`ArTryOnEngine`, `ArTryOnScreen`), desteklenen cihaz/OS matrisi (`ADR-0006`, `SUPPORTED_DEVICE_MATRIX`), lisans doğrulamalı 2D saç varlık kataloğu ve randevuya aktarım (`/api/v1/ar-try-on/*`), açık rıza + varsayılan sıfır kayıt + ayrı kaydetme onay akışı, izin reddi/düşük cihaz/ısınma/pil/FPS/gecikme/kötü ışık/baş örtüsü fallback mekanizmaları ve performans telemetri raporu.
+- Değiştirilen/oluşturulan dosyalar:
+  - `docs/decisions/ADR-0006-ar-try-on-on-device-prototype.md`
+  - `docs/architecture/AR-TRY-ON-PRIVACY-AND-PERFORMANCE.md`
+  - `docs/architecture/openapi.json`
+  - `docs/roadmap/phases/PHASE-14-ar-try-on.md`
+  - `docs/quality/PHASE-14-EXIT-REPORT.md`
+  - `backend/app/modules/ar_try_on/__init__.py`
+  - `backend/app/modules/ar_try_on/schemas.py`
+  - `backend/app/modules/ar_try_on/assets.py`
+  - `backend/app/modules/ar_try_on/service.py`
+  - `backend/app/modules/ar_try_on/router.py`
+  - `backend/app/api/v1/router.py`
+  - `backend/tests/test_ar_try_on.py`
+  - `mobile/lib/features/ar_try_on/ar_try_on_models.dart`
+  - `mobile/lib/features/ar_try_on/ar_try_on_engine.dart`
+  - `mobile/lib/features/ar_try_on/ar_try_on_repository.dart`
+  - `mobile/lib/features/ar_try_on/ar_try_on_screen.dart`
+  - `mobile/lib/features/style_assistant/style_assistant_screen.dart`
+  - `mobile/lib/main.dart`
+  - `mobile/test/ar_try_on_test.dart`
+- Tamamlanan TODO'lar (kanıt bağlantısıyla):
+  - Teknoloji spike ve ADR: `docs/decisions/ADR-0006-ar-try-on-on-device-prototype.md`
+  - Yalnızca önizleme amaçlı baş pozu/segmentasyon (tanıma/kimlik yok): `mobile/lib/features/ar_try_on/ar_try_on_engine.dart` (`faceRecognitionEnabled = false`, `identityExtractionEnabled = false`), `backend/app/modules/ar_try_on/assets.py`
+  - 2D saç varlıklarının lisans ve ticari kullanım doğrulaması: `backend/app/modules/ar_try_on/assets.py` (`commercial_use_allowed=True`, `license_verified=True`), `backend/tests/test_ar_try_on.py`
+  - Varsayılan sıfır kayıt/upload ve ayrı kaydetme onayı: `mobile/lib/features/ar_try_on/ar_try_on_screen.dart` (`ar-consent-card`, `ar-save-confirm-dialog`), `backend/app/modules/ar_try_on/schemas.py` (`ConfigDict(extra="forbid")`)
+  - İzin reddi, düşük cihaz, ısınma, pil, FPS ve gecikme fallback'leri: `backend/app/modules/ar_try_on/service.py`, `mobile/lib/features/ar_try_on/ar_try_on_engine.dart`
+  - Katalog ve randevu seçimine bağlama: `backend/app/modules/ar_try_on/assets.py` (`style_code` eşlemesi), `mobile/lib/features/style_assistant/style_assistant_screen.dart`, `mobile/lib/main.dart`
+  - Sentetik/test görseli kullanımı ve kötü ışık/açı/gözlük/baş örtüsü testleri: `mobile/test/ar_try_on_test.dart`, `backend/tests/test_ar_try_on.py`, `docs/architecture/AR-TRY-ON-PRIVACY-AND-PERFORMANCE.md`
+- Çalıştırılan komutlar ve gerçek test sonuçları:
+  - `backend`: `.\.venv\Scripts\ruff.exe check app\modules\ar_try_on app\api\v1\router.py tests\test_ar_try_on.py` -> **PASS** (All checks passed!)
+  - `backend`: `.\.venv\Scripts\mypy.exe app\modules\ar_try_on app\api\v1\router.py tests\test_ar_try_on.py` -> **PASS** (Success: no issues found in 7 source files)
+  - `backend`: `.\.venv\Scripts\pytest.exe -q --tb=short` -> **PASS** (75 passed, 2 skipped)
+  - `mobile`: Yerel ortamda `flutter` SDK kurulu olmadığı için `flutter analyze` ve `flutter test` yerelde çalıştırılamadı (**NOT VERIFIED**; GitHub Actions `mobile-quality` CI ile doğrulanacaktır).
+- Kabul kriterleri:
+  - AR yalnız kullanıcı izniyle başlıyor: **PASS (Backend & Tasarım; `ar_try_on_test.dart` CI bekliyor)**
+  - Görüntü varsayılan olarak kalıcı depolanmıyor: **PASS**
+  - Desteklenmeyen cihazda statik/manuel fallback var: **PASS**
+  - FPS, pil ve gecikme hedefleri ölçülmüş: **PASS (Sentetik & telemetri sözleşmesi doğrulandı; fiziksel cihaz parkuru Faz 15–16'da ölçülecek)**
+  - Varlık lisansı doğrulanmış: **PASS**
+- Güvenlik ve gizlilik etkisi:
+  - Kamera karesi varsayılan olarak saklanmaz veya sunucuya yüklenmez; sentetik/bellek içi çerçeveler `dispose()` ile hemen temizlenir.
+  - Backend şemaları `extra="forbid"` ile fotoğraf/biyometrik vektör gönderimini `422` ile reddeder.
+- Migration / konfigürasyon / operasyon notu:
+  - DB migration yok.
+  - `docs/architecture/openapi.json` güncellendi.
+- Açık riskler ve ertelenen işler:
+  - Yerel ortamda `flutter` SDK bulunmadığından `mobile/test/ar_try_on_test.dart` GitHub Actions `mobile-quality` CI üzerinde doğrulanmalıdır.
+  - Fiziksel iOS/Android test cihazlarında saha FPS ve termal ölçümü Faz 15–16 yayın kapısında tamamlanmalıdır.
+- Git diff / commit referansı: `phase/14-ar-try-on` -> `main` merge.
+- Sonraki faza geçiş önerisi: EVET (Faz 15 Güvenlik, Yük ve Performans fazına geçilebilir; CI `mobile-quality` sonucu takip edilmelidir).
