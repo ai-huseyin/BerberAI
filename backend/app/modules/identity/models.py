@@ -73,12 +73,15 @@ class UserIdentity(Base):
 
 
 class PlatformRole(Base):
-    """Platform-wide elevated role assignment (admin, moderator, support)."""
+    """Platform-wide elevated role assignment (owner, admin, finance, moderation, support)."""
 
     __tablename__ = "platform_roles"
     __table_args__ = (
         CheckConstraint(
-            "role IN ('platform_admin', 'moderator', 'support')",
+            "role IN ("
+            "'platform_owner', 'platform_admin', 'finance', "
+            "'moderation', 'moderator', 'support'"
+            ")",
             name="platform_role_name",
         ),
         Index("ix_platform_roles_user_id", "user_id"),
