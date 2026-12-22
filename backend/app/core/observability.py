@@ -101,6 +101,24 @@ class MetricsRegistry:
         self._errors_4xx = 0
         self._rate_limit_hits = 0
         self._routes: dict[str, RouteStats] = defaultdict(RouteStats)
+        self._domain_counters: dict[str, int] = defaultdict(int)
+        self._webhook_lags_ms: deque[float] = deque(maxlen=max_samples)
+        self._queue_lag_seconds: float = 0.0
+
+    def record_domain_event(self, event_name: str, count: int = 1) -> None:
+        """Increment a named domain operational counter (e.g., booking_conflict)."""
+        with self._lock:
+            self._domain_counters[event_name] += count
+
+    def record_webhook_lag(self, lag_ms: float) -> None:
+        """Record payment/provider webhook processing lag in milliseconds."""
+        with self._lock:
+            self._webhook_lags_ms.append(max(0.0, lag_ms))
+
+    def set_queue_lag_seconds(self, lag_seconds: float) -> None:
+        """Update latest observed notification/outbox queue lag in seconds."""
+        with self._lock:
+            self._queue_lag_seconds = max(0.0, lag_seconds)
 
     def record_request(self, *, route: str, status_code: int, duration_ms: float) -> None:
         with self._lock:
@@ -135,6 +153,41 @@ class MetricsRegistry:
                 },
             }
 
+    def ops_snapshot(self) -> dict[str, Any]:
+        """Return full production SLO + domain KPI telemetry snapshot."""
+        base = self.snapshot()
+        with self._lock:
+            sorted_lags = sorted(self._webhook_lags_ms)
+            bookings_created = self._domain_counters["booking_created"]
+            bookings_conflict = self._domain_counters["booking_conflict"]
+            bookings_no_show = self._domain_counters["booking_no_show"]
+            payments_ok = self._domain_counters["payment_success"]
+            payments_fail = self._domain_counters["payment_failure"]
+            notif_sent = self._domain_counters["notification_sent"]
+            notif_fail = self._domain_counters["notification_failed"]
+            payment_total = payments_ok + payments_fail
+            notif_total = notif_sent + notif_fail
+            return {
+                **base,
+                "domain_kpis": {
+                    "booking_created": bookings_created,
+                    "booking_conflict": bookings_conflict,
+                    "booking_no_show": bookings_no_show,
+                    "payment_success": payments_ok,
+                    "payment_failure": payments_fail,
+                    "payment_success_rate": round(payments_ok / payment_total, 4)
+                    if payment_total
+                    else 1.0,
+                    "webhook_lag_p95_ms": _percentile(sorted_lags, 95.0),
+                    "notification_sent": notif_sent,
+                    "notification_failed": notif_fail,
+                    "notification_delivery_rate": round(notif_sent / notif_total, 4)
+                    if notif_total
+                    else 1.0,
+                    "queue_lag_seconds": round(self._queue_lag_seconds, 3),
+                },
+            }
+
     def reset(self) -> None:
         with self._lock:
             self._latencies_ms.clear()
@@ -143,6 +196,9 @@ class MetricsRegistry:
             self._errors_4xx = 0
             self._rate_limit_hits = 0
             self._routes.clear()
+            self._domain_counters.clear()
+            self._webhook_lags_ms.clear()
+            self._queue_lag_seconds = 0.0
 
 
 _METRICS_REGISTRY = MetricsRegistry()

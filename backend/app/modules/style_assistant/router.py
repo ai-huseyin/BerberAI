@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.feature_flags import require_feature_flag
 from app.modules.identity.dependencies import AuthContext, get_auth_context
 from app.modules.style_assistant.schemas import (
     StyleCatalogueResponse,
@@ -17,7 +18,11 @@ from app.modules.style_assistant.schemas import (
 )
 from app.modules.style_assistant.service import StyleAssistantService
 
-style_assistant_router = APIRouter(prefix="/style-assistant", tags=["style-assistant"])
+style_assistant_router = APIRouter(
+    prefix="/style-assistant",
+    tags=["style-assistant"],
+    dependencies=[Depends(require_feature_flag("ai_style_assistant"))],
+)
 
 
 def get_style_assistant_service() -> StyleAssistantService:

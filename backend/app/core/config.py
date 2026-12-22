@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     payment_psp_fee_rate: Decimal = Field(
         default=Decimal("0.02"), ge=Decimal("0.00"), le=Decimal("0.20")
     )
+    feature_ai_style_assistant_enabled: bool = Field(default=True)
+    feature_ar_try_on_enabled: bool = Field(default=True)
+    feature_waitlist_auto_offer_enabled: bool = Field(default=True)
+    feature_synthetic_ops_checks_enabled: bool = Field(default=True)
 
     @model_validator(mode="after")
     def validate_non_dev_safety(self) -> "Settings":

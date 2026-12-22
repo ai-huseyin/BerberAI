@@ -16,7 +16,7 @@
 - **Geri Yükleme Tatbikatı:** `infra/scripts/restore_drill.sh`
   - `.sha256` bütünlük kontrolü yapar, izole hedef veritabanına (`TARGET_DATABASE_URL`, asla production değil) `pg_restore` uygular, ardından `PostGIS_Version()`, `alembic_version`, `users` ve `bookings` satır sayılarını doğrular.
 
-## 3. Tatbikat Durumu
+## 3. Tatbikat Durumu & Tekrarlayan Takvim
 
-- Scriptler oluşturuldu ve gözden geçirildi.
-- Yerel ortamda canlı PostgreSQL konteyneri çalıştırılmadığı için uçtan uca canlı `pg_dump` / `pg_restore` çalıştırması **NOT VERIFIED** olarak işaretlenmiştir; staging PostgreSQL ortamında ilk restore tatbikatı yapılarak çıktı bu dosyaya eklenecektir.
+- Scriptler oluşturuldu ve gözden geçirildi; `.github/workflows/ops-recurring-checks.yml` üzerinden günlük (`0 3 * * *`) `bash -n` sözdizimi, sentetik kontrol, mutabakat ve `pip-audit` çalıştırılması planlandı.
+- Yerel Windows ortamında canlı PostgreSQL konteyneri çalıştırılmadığı için uçtan uca canlı `pg_dump` / `pg_restore` çalıştırması **NOT VERIFIED** olarak işaretlenmiştir; staging PostgreSQL ortamında ilk restore tatbikatı yapılarak çıktı bu dosyaya eklenecektir.

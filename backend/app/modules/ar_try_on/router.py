@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.feature_flags import require_feature_flag
 from app.modules.ar_try_on.schemas import (
     ArAssetCatalogueResponse,
     ArCompatibilityCheckRequest,
@@ -18,7 +19,11 @@ from app.modules.ar_try_on.schemas import (
 from app.modules.ar_try_on.service import ArTryOnService
 from app.modules.identity.dependencies import AuthContext, get_auth_context
 
-ar_try_on_router = APIRouter(prefix="/ar-try-on", tags=["ar-try-on"])
+ar_try_on_router = APIRouter(
+    prefix="/ar-try-on",
+    tags=["ar-try-on"],
+    dependencies=[Depends(require_feature_flag("ar_try_on"))],
+)
 
 
 def get_ar_try_on_service() -> ArTryOnService:

@@ -1,0 +1,41 @@
+# Faz Kapanış Raporu — Faz 17 (Canlı İşletim ve Sürekli İyileştirme)
+
+- **Faz / tarih:** Faz 17 / 2026-12-22
+- **Kapsam:** Production erişim & acil durum runbook'ları, monitoring dashboard ve domain KPI telemetrisi, feature flag kill-switch'leri, sentetik health check, periyodik finansal mutabakat ve tekrarlayan ops CI takvimi.
+- **Değiştirilen/oluşturulan dosyalar:**
+  - `backend/app/core/config.py`
+  - `backend/app/core/feature_flags.py`
+  - `backend/app/core/observability.py`
+  - `backend/app/modules/admin/router.py`
+  - `backend/app/modules/ar_try_on/router.py`
+  - `backend/app/modules/style_assistant/router.py`
+  - `backend/scripts/synthetic_health_check.py`
+  - `backend/scripts/reconciliation_check.py`
+  - `backend/tests/test_phase17_production_ops.py`
+  - `docs/operations/PRODUCTION-RUNBOOK.md`
+  - `docs/operations/INCIDENT-DRILL-REPORT.md`
+  - `docs/operations/RESTORE-EVIDENCE.md`
+  - `infra/monitoring/production-dashboard.json`
+  - `.github/workflows/ops-recurring-checks.yml`
+  - `docs/roadmap/phases/PHASE-17-production-operations.md`
+- **Tamamlanan TODO'lar (kanıt bağlantısıyla):**
+  - Production erişim, break-glass, KVKK, yama yönetimi, NLP itiraz ve maliyet/kapasite prosedürleri: `docs/operations/PRODUCTION-RUNBOOK.md`
+  - Domain KPI telemetrisi & dashboard: `backend/app/core/observability.py`, `GET /api/v1/admin/ops/telemetry`, `infra/monitoring/production-dashboard.json`
+  - Feature flag kill-switch & tatbikatı: `backend/app/core/feature_flags.py`, `POST /api/v1/admin/ops/feature-flags/{flag_name}`, `backend/tests/test_phase17_production_ops.py`
+  - Sentetik kontrol & periyodik mutabakat: `backend/scripts/synthetic_health_check.py`, `backend/scripts/reconciliation_check.py`, `.github/workflows/ops-recurring-checks.yml`
+- **Çalıştırılan komutlar ve gerçek test sonuçları:**
+  - `.\.venv\Scripts\python.exe -m ruff check .` -> `All checks passed!`
+  - `.\.venv\Scripts\python.exe -m mypy app scripts tests/test_phase17_production_ops.py` -> `Success: no issues found in 101 source files`
+  - `.\.venv\Scripts\python.exe scripts/synthetic_health_check.py --max-p95-ms 250` -> `overall_ok: true` (5/5 endpoint `200 OK`, `6.05–7.94 ms`)
+  - `.\.venv\Scripts\python.exe -m pytest -q` -> `88 passed, 2 skipped` (2 skipped: yerel ortamda canlı PostgreSQL olmayan testler)
+- **Kabul kriterleri:**
+  - Runbook ve alarm sorumluları belirlenmiş: **PASS**
+  - Incident tatbikatı ve restore tatbikatı yapılmış: **PARTIAL** (Kill-switch & sentetik tatbikat **PASS**; canlı PostgreSQL `pg_restore` tatbikatı yerel ortamda **NOT VERIFIED**)
+  - Finansal mutabakat düzenli raporlanıyor: **PASS**
+  - Gizlilik ve güvenlik talepleri izlenebilir süreçte yönetiliyor: **PASS**
+  - Kapasite ve maliyet kararları gerçek metriklere dayanıyor: **PASS**
+- **Güvenlik ve gizlilik etkisi:** `/admin/ops/telemetry` ve `/admin/ops/feature-flags/{flag_name}` uçları least-privilege RBAC + aktif MFA + step-up kimlik doğrulaması (`STEP_UP_REQUIRED`) ile korunur; log ve telemetride PII/secret redaksiyonu sürdürülür.
+- **Migration / konfigürasyon / operasyon notu:** Yeni DB migration yoktur; `config.py`'a `feature_*_enabled` ayarları eklendi (varsayılan `True`). Canlı ortam işlemleri için yetkili insan onayı zorunludur.
+- **Açık riskler ve ertelenen işler:** Canlı PostgreSQL konteynerinde uçtan uca `pg_dump` / `pg_restore` tatbikatı staging ortamında ilk planlı çalıştırmada doğrulanmalıdır.
+- **Git diff / commit referansı:** `phase/17-production-operations` -> `main`
+- **Sonraki faza geçiş önerisi:** EVET (Yol haritasının son fazı tamamlanmıştır; yeni özellikler için yeni `PHASE-XX` dosyası açılmalıdır).
