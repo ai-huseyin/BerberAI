@@ -1,0 +1,64 @@
+{
+  "title": "Barber Platform — Production Operations & SLO Dashboard",
+  "uid": "barber-prod-ops-v1",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "timezone": "Europe/Istanbul",
+  "panels": [
+    {
+      "id": 1,
+      "title": "API Latency (p50 / p95 / p99 ms)",
+      "type": "timeseries",
+      "targets": [
+        "telemetry.latency_ms.p50",
+        "telemetry.latency_ms.p95",
+        "telemetry.latency_ms.p99"
+      ],
+      "thresholds": { "warning_ms": 200, "critical_ms": 250 }
+    },
+    {
+      "id": 2,
+      "title": "HTTP 5xx Error Rate & Rate-Limit Hits (429)",
+      "type": "stat",
+      "targets": ["telemetry.error_rate_5xx", "telemetry.rate_limit_hits"],
+      "thresholds": { "warning_rate": 0.005, "critical_rate": 0.01 }
+    },
+    {
+      "id": 3,
+      "title": "Booking Conversion, Conflicts & No-Show",
+      "type": "timeseries",
+      "targets": [
+        "telemetry.domain_kpis.booking_created",
+        "telemetry.domain_kpis.booking_conflict",
+        "telemetry.domain_kpis.booking_no_show"
+      ],
+      "thresholds": { "booking_conflict_critical": 1 }
+    },
+    {
+      "id": 4,
+      "title": "Payment Success Rate & Webhook Lag (p95 ms)",
+      "type": "timeseries",
+      "targets": [
+        "telemetry.domain_kpis.payment_success_rate",
+        "telemetry.domain_kpis.webhook_lag_p95_ms"
+      ],
+      "thresholds": { "min_success_rate": 0.98, "max_webhook_lag_ms": 5000 }
+    },
+    {
+      "id": 5,
+      "title": "Notification Delivery Rate & Queue Lag (s)",
+      "type": "timeseries",
+      "targets": [
+        "telemetry.domain_kpis.notification_delivery_rate",
+        "telemetry.domain_kpis.queue_lag_seconds"
+      ],
+      "thresholds": { "max_queue_lag_s": 30 }
+    },
+    {
+      "id": 6,
+      "title": "Active Feature Flags / Kill-Switches",
+      "type": "table",
+      "targets": ["feature_flags"]
+    }
+  ]
+}

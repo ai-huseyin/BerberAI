@@ -1,0 +1,39 @@
+name: Recurring Ops Checks (Synthetic, Reconciliation & Audit)
+
+on:
+  schedule:
+    # Daily at 03:00 UTC: synthetic health, reconciliation dry-run, and dependency audit
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ops-verification:
+    name: Synthetic Checks, Reconciliation & Security Audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+          cache: "pip"
+          cache-dependency-path: "backend/requirements.lock"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock
+          pip install -e ".[dev]"
+      - name: Run synthetic health checks
+        run: python scripts/synthetic_health_check.py --max-p95-ms 250
+      - name: Run Phase 17 ops & reconciliation tests
+        run: pytest tests/test_phase17_production_ops.py -v
+      - name: Dependency vulnerability scan
+        run: pip-audit
+      - name: Validate restore drill script syntax
+        working-directory: .
+        run: bash -n infra/scripts/backup_postgres.sh && bash -n infra/scripts/restore_drill.sh

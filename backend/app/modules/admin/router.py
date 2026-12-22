@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.api_standards import AppAPIError
 from app.core.config import Settings, get_settings
+from app.core.feature_flags import get_feature_flag_registry
+from app.core.observability import get_metrics_registry
 from app.db.session import get_db_session
 from app.modules.admin.models import ReconciliationDiscrepancy, ReconciliationRun
 from app.modules.admin.permissions import (
@@ -595,3 +599,41 @@ def create_shop_export(
         download_url=download_url,
         created_at=job.created_at,
     )
+
+
+class FeatureFlagToggleRequest(BaseModel):
+    """Request payload for runtime feature flag / kill-switch toggle."""
+
+    enabled: bool
+
+
+@admin_router.get("/ops/telemetry")
+def get_ops_telemetry(
+    _auth: Annotated[AuthContext, Depends(require_admin_permission("analytics:platform:read"))],
+) -> dict[str, Any]:
+    """Return production SLO metrics, domain KPIs, and active feature flag states."""
+    return {
+        "telemetry": get_metrics_registry().ops_snapshot(),
+        "feature_flags": get_feature_flag_registry().snapshot(),
+    }
+
+
+@admin_router.post("/ops/feature-flags/{flag_name}")
+def toggle_feature_flag(
+    flag_name: str,
+    payload: FeatureFlagToggleRequest,
+    _auth: Annotated[
+        AuthContext,
+        Depends(require_admin_permission("ops:flags:write", require_step_up_auth=True)),
+    ],
+) -> dict[str, Any]:
+    """Toggle a runtime feature flag or emergency kill-switch (requires MFA step-up)."""
+    registry = get_feature_flag_registry()
+    if flag_name not in registry.SUPPORTED_FLAGS:
+        raise AppAPIError(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="FEATURE_FLAG_NOT_FOUND",
+            message=f"Unknown feature flag: {flag_name}",
+        )
+    updated = registry.set_override(flag_name, payload.enabled)
+    return {"flag_name": flag_name, "enabled": payload.enabled, "feature_flags": updated}
