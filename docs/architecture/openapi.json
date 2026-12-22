@@ -635,6 +635,542 @@
         "title": "AffectedBookingSummary",
         "type": "object"
       },
+      "ArAssetCatalogueResponse": {
+        "description": "AR hair assets linked to the style catalogue with license verification.",
+        "properties": {
+          "all_licenses_verified": {
+            "title": "All Licenses Verified",
+            "type": "boolean"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/ArHairAsset"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "privacy_notice": {
+            "$ref": "#/components/schemas/ArPrivacyNotice"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assets",
+          "total",
+          "all_licenses_verified",
+          "privacy_notice"
+        ],
+        "title": "ArAssetCatalogueResponse",
+        "type": "object"
+      },
+      "ArAssetFormat": {
+        "description": "Supported AR hair preview asset formats.",
+        "enum": [
+          "svg_2d_overlay",
+          "gltf_3d_lowpoly"
+        ],
+        "title": "ArAssetFormat",
+        "type": "string"
+      },
+      "ArCompatibilityCheckRequest": {
+        "additionalProperties": false,
+        "description": "Stateless device/runtime capability check. Rejects extra fields (no images/PII).",
+        "properties": {
+          "battery_percent": {
+            "default": 100,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Battery Percent",
+            "type": "integer"
+          },
+          "camera_latency_ms": {
+            "anyOf": [
+              {
+                "maximum": 5000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Latency Ms"
+          },
+          "has_camera_permission": {
+            "title": "Has Camera Permission",
+            "type": "boolean"
+          },
+          "is_charging": {
+            "default": false,
+            "title": "Is Charging",
+            "type": "boolean"
+          },
+          "lighting_score": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lighting Score"
+          },
+          "measured_fps": {
+            "anyOf": [
+              {
+                "maximum": 120.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured Fps"
+          },
+          "os_major_version": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Os Major Version",
+            "type": "integer"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/ArPlatform"
+          },
+          "ram_gb": {
+            "maximum": 64.0,
+            "minimum": 0.5,
+            "title": "Ram Gb",
+            "type": "number"
+          },
+          "thermal_state": {
+            "$ref": "#/components/schemas/ArThermalState",
+            "default": "nominal"
+          }
+        },
+        "required": [
+          "platform",
+          "os_major_version",
+          "ram_gb",
+          "has_camera_permission"
+        ],
+        "title": "ArCompatibilityCheckRequest",
+        "type": "object"
+      },
+      "ArCompatibilityCheckResponse": {
+        "description": "Authoritative live AR vs static fallback recommendation.",
+        "properties": {
+          "device_tier": {
+            "title": "Device Tier",
+            "type": "string"
+          },
+          "fallback_reason": {
+            "$ref": "#/components/schemas/ArFallbackReason"
+          },
+          "live_ar_allowed": {
+            "title": "Live Ar Allowed",
+            "type": "boolean"
+          },
+          "recommended_mode": {
+            "enum": [
+              "live_ar",
+              "static_2d"
+            ],
+            "title": "Recommended Mode",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "live_ar_allowed",
+          "recommended_mode",
+          "fallback_reason",
+          "device_tier"
+        ],
+        "title": "ArCompatibilityCheckResponse",
+        "type": "object"
+      },
+      "ArFallbackReason": {
+        "description": "Non-PII reasons for switching from live AR to static/manual fallback.",
+        "enum": [
+          "none",
+          "permission_denied",
+          "unsupported_device",
+          "thermal_throttling",
+          "low_battery",
+          "low_fps",
+          "high_camera_latency",
+          "poor_lighting",
+          "headwear_detected"
+        ],
+        "title": "ArFallbackReason",
+        "type": "string"
+      },
+      "ArHairAsset": {
+        "description": "Licensed 2D/3D hair overlay asset linked to a catalogue style_code.",
+        "properties": {
+          "asset_format": {
+            "$ref": "#/components/schemas/ArAssetFormat"
+          },
+          "asset_id": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Asset Id",
+            "type": "string"
+          },
+          "attribution": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Attribution",
+            "type": "string"
+          },
+          "barber_notes_template": {
+            "maxLength": 240,
+            "minLength": 4,
+            "title": "Barber Notes Template",
+            "type": "string"
+          },
+          "checksum_sha256": {
+            "maxLength": 64,
+            "minLength": 16,
+            "title": "Checksum Sha256",
+            "type": "string"
+          },
+          "commercial_use_allowed": {
+            "default": true,
+            "title": "Commercial Use Allowed",
+            "type": "boolean"
+          },
+          "estimated_duration_minutes": {
+            "maximum": 180.0,
+            "minimum": 10.0,
+            "title": "Estimated Duration Minutes",
+            "type": "integer"
+          },
+          "license_type": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "License Type",
+            "type": "string"
+          },
+          "license_verified": {
+            "default": true,
+            "title": "License Verified",
+            "type": "boolean"
+          },
+          "style_code": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Style Code",
+            "type": "string"
+          },
+          "style_name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Style Name",
+            "type": "string"
+          },
+          "suggested_service_category": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Suggested Service Category",
+            "type": "string"
+          },
+          "target_fps": {
+            "maximum": 60.0,
+            "minimum": 15.0,
+            "title": "Target Fps",
+            "type": "integer"
+          },
+          "vertex_count": {
+            "maximum": 50000.0,
+            "minimum": 0.0,
+            "title": "Vertex Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_id",
+          "style_code",
+          "style_name",
+          "asset_format",
+          "license_type",
+          "attribution",
+          "checksum_sha256",
+          "vertex_count",
+          "target_fps",
+          "estimated_duration_minutes",
+          "suggested_service_category",
+          "barber_notes_template"
+        ],
+        "title": "ArHairAsset",
+        "type": "object"
+      },
+      "ArPerformanceReportResponse": {
+        "description": "Aggregate AR FPS, latency, battery and fallback performance report.",
+        "properties": {
+          "avg_battery_drain_percent_per_min": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Battery Drain Percent Per Min"
+          },
+          "avg_camera_latency_ms": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Camera Latency Ms"
+          },
+          "avg_fps": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Fps"
+          },
+          "fallback_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Fallback Breakdown",
+            "type": "object"
+          },
+          "fallback_sessions": {
+            "minimum": 0.0,
+            "title": "Fallback Sessions",
+            "type": "integer"
+          },
+          "live_ar_sessions": {
+            "minimum": 0.0,
+            "title": "Live Ar Sessions",
+            "type": "integer"
+          },
+          "total_sessions": {
+            "minimum": 0.0,
+            "title": "Total Sessions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_sessions",
+          "live_ar_sessions",
+          "fallback_sessions"
+        ],
+        "title": "ArPerformanceReportResponse",
+        "type": "object"
+      },
+      "ArPlatform": {
+        "description": "Supported mobile OS platforms.",
+        "enum": [
+          "ios",
+          "android"
+        ],
+        "title": "ArPlatform",
+        "type": "string"
+      },
+      "ArPrivacyNotice": {
+        "description": "Machine-readable privacy & consent contract for AR Try-On.",
+        "properties": {
+          "biometric_retention_seconds": {
+            "default": 0,
+            "maximum": 0.0,
+            "minimum": 0.0,
+            "title": "Biometric Retention Seconds",
+            "type": "integer"
+          },
+          "default_camera_storage_enabled": {
+            "default": false,
+            "title": "Default Camera Storage Enabled",
+            "type": "boolean"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "explicit_save_confirmation_required": {
+            "default": true,
+            "title": "Explicit Save Confirmation Required",
+            "type": "boolean"
+          },
+          "face_recognition_enabled": {
+            "default": false,
+            "title": "Face Recognition Enabled",
+            "type": "boolean"
+          },
+          "identity_extraction_enabled": {
+            "default": false,
+            "title": "Identity Extraction Enabled",
+            "type": "boolean"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "server_upload_enabled": {
+            "default": false,
+            "title": "Server Upload Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "purpose",
+          "disclaimer"
+        ],
+        "title": "ArPrivacyNotice",
+        "type": "object"
+      },
+      "ArTelemetryRequest": {
+        "additionalProperties": false,
+        "description": "Aggregate non-PII AR performance & fallback telemetry.",
+        "properties": {
+          "battery_drain_percent_per_min": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Drain Percent Per Min"
+          },
+          "camera_latency_ms": {
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Camera Latency Ms",
+            "type": "integer"
+          },
+          "fallback_reason": {
+            "$ref": "#/components/schemas/ArFallbackReason",
+            "default": "none"
+          },
+          "fps": {
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Fps",
+            "type": "number"
+          },
+          "had_glasses": {
+            "default": false,
+            "title": "Had Glasses",
+            "type": "boolean"
+          },
+          "had_headwear": {
+            "default": false,
+            "title": "Had Headwear",
+            "type": "boolean"
+          },
+          "lighting_condition": {
+            "default": "normal",
+            "enum": [
+              "low",
+              "normal",
+              "bright"
+            ],
+            "title": "Lighting Condition",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "live_ar",
+              "static_2d"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "style_code": {
+            "maxLength": 64,
+            "minLength": 2,
+            "title": "Style Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style_code",
+          "mode",
+          "fps",
+          "camera_latency_ms"
+        ],
+        "title": "ArTelemetryRequest",
+        "type": "object"
+      },
+      "ArTelemetryResponse": {
+        "description": "Confirmation of recorded non-PII AR performance telemetry.",
+        "properties": {
+          "mode": {
+            "enum": [
+              "live_ar",
+              "static_2d"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "recorded": {
+            "default": true,
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "style_code": {
+            "title": "Style Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style_code",
+          "mode",
+          "recorded_at"
+        ],
+        "title": "ArTelemetryResponse",
+        "type": "object"
+      },
+      "ArThermalState": {
+        "description": "Device thermal states reported for fallback evaluation.",
+        "enum": [
+          "nominal",
+          "fair",
+          "serious",
+          "critical"
+        ],
+        "title": "ArThermalState",
+        "type": "string"
+      },
       "AuditLogEntryResponse": {
         "properties": {
           "action": {
@@ -9521,6 +10057,90 @@
         "title": "SupportTicketResponse",
         "type": "object"
       },
+      "SupportedDeviceMatrixResponse": {
+        "description": "Full supported-device matrix and privacy notice.",
+        "properties": {
+          "privacy_notice": {
+            "$ref": "#/components/schemas/ArPrivacyNotice"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/SupportedDeviceTier"
+            },
+            "title": "Tiers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tiers",
+          "privacy_notice"
+        ],
+        "title": "SupportedDeviceMatrixResponse",
+        "type": "object"
+      },
+      "SupportedDeviceTier": {
+        "description": "Supported device/OS tier definition from the AR compatibility matrix.",
+        "properties": {
+          "ar_engine": {
+            "title": "Ar Engine",
+            "type": "string"
+          },
+          "fallback_mode": {
+            "enum": [
+              "static_2d",
+              "manual_catalogue"
+            ],
+            "title": "Fallback Mode",
+            "type": "string"
+          },
+          "live_ar_supported": {
+            "title": "Live Ar Supported",
+            "type": "boolean"
+          },
+          "max_latency_ms": {
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Max Latency Ms",
+            "type": "integer"
+          },
+          "min_os_version": {
+            "minimum": 1.0,
+            "title": "Min Os Version",
+            "type": "integer"
+          },
+          "min_ram_gb": {
+            "minimum": 1.0,
+            "title": "Min Ram Gb",
+            "type": "number"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/ArPlatform"
+          },
+          "target_fps": {
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Target Fps",
+            "type": "integer"
+          },
+          "tier_id": {
+            "title": "Tier Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier_id",
+          "platform",
+          "min_os_version",
+          "min_ram_gb",
+          "ar_engine",
+          "live_ar_supported",
+          "target_fps",
+          "max_latency_ms",
+          "fallback_mode"
+        ],
+        "title": "SupportedDeviceTier",
+        "type": "object"
+      },
       "TimeOffCreateRequest": {
         "description": "Create a UTC time-off / holiday block for a shop or staff member.",
         "properties": {
@@ -13717,6 +14337,499 @@
         "summary": "Resolve Support Ticket",
         "tags": [
           "admin-analytics"
+        ]
+      }
+    },
+    "/api/v1/ar-try-on/assets": {
+      "get": {
+        "operationId": "get_ar_assets_api_v1_ar_try_on_assets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArAssetCatalogueResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List license-verified AR hair overlay assets linked to style catalogue",
+        "tags": [
+          "ar-try-on"
+        ]
+      }
+    },
+    "/api/v1/ar-try-on/compatibility": {
+      "post": {
+        "operationId": "evaluate_ar_compatibility_api_v1_ar_try_on_compatibility_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArCompatibilityCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArCompatibilityCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Evaluate device and runtime conditions for live AR vs static fallback",
+        "tags": [
+          "ar-try-on"
+        ]
+      }
+    },
+    "/api/v1/ar-try-on/device-matrix": {
+      "get": {
+        "operationId": "get_supported_device_matrix_api_v1_ar_try_on_device_matrix_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportedDeviceMatrixResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Return supported-device matrix and AR privacy notice",
+        "tags": [
+          "ar-try-on"
+        ]
+      }
+    },
+    "/api/v1/ar-try-on/performance-report": {
+      "get": {
+        "operationId": "get_ar_performance_report_api_v1_ar_try_on_performance_report_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArPerformanceReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Return aggregate AR FPS, latency, battery and fallback performance report",
+        "tags": [
+          "ar-try-on"
+        ]
+      }
+    },
+    "/api/v1/ar-try-on/telemetry": {
+      "post": {
+        "operationId": "record_ar_telemetry_api_v1_ar_try_on_telemetry_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArTelemetryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArTelemetryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Record non-PII AR FPS, latency, battery and fallback telemetry",
+        "tags": [
+          "ar-try-on"
         ]
       }
     },

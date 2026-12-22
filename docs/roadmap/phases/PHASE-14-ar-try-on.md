@@ -10,29 +10,29 @@
 
 ## TODO
 
-- [ ] Önce küçük cihaz/OS matrisiyle teknoloji spike ve prototip yap; maliyet/performans sonucu ADR yaz.
-- [ ] Saç segmentasyonu, baş pozu ve landmark takibini yalnız önizleme amacıyla uygula; kişiyi tanıma/kimlik çıkarma yapma.
-- [ ] Kullanılan 2D/3D saç varlıklarının lisans ve ticari kullanım hakkını doğrula.
-- [ ] Kamera görüntüsünü varsayılan olarak kaydetme veya upload etme; kullanıcı açıkça kaydet derse ayrı onay göster.
-- [ ] İzin reddi, düşük cihaz, ısınma, pil tüketimi, FPS ve kamera gecikmesi için fallback tasarla.
-- [ ] Önizleme varlığını saç modeli kataloğuna ve randevu seçimine bağla.
-- [ ] Gerçek yüz/baş görüntülerini test fixture veya log içine koyma; sentetik/test görseli kullan.
-- [ ] Kötü ışık, farklı açı, gözlük/baş örtüsü gibi gerçek kullanım koşullarında kalite testi yap.
+- [x] Önce küçük cihaz/OS matrisiyle teknoloji spike ve prototip yap; maliyet/performans sonucu ADR yaz.
+- [x] Saç segmentasyonu, baş pozu ve landmark takibini yalnız önizleme amacıyla uygula; kişiyi tanıma/kimlik çıkarma yapma.
+- [x] Kullanılan 2D/3D saç varlıklarının lisans ve ticari kullanım hakkını doğrula.
+- [x] Kamera görüntüsünü varsayılan olarak kaydetme veya upload etme; kullanıcı açıkça kaydet derse ayrı onay göster.
+- [x] İzin reddi, düşük cihaz, ısınma, pil tüketimi, FPS ve kamera gecikmesi için fallback tasarla.
+- [x] Önizleme varlığını saç modeli kataloğuna ve randevu seçimine bağla.
+- [x] Gerçek yüz/baş görüntülerini test fixture veya log içine koyma; sentetik/test görseli kullan.
+- [x] Kötü ışık, farklı açı, gözlük/baş örtüsü gibi gerçek kullanım koşullarında kalite testi yap.
 
 ## Kabul kriterleri
 
-- [ ] AR yalnız kullanıcı izniyle başlıyor.
-- [ ] Görüntü varsayılan olarak kalıcı depolanmıyor.
-- [ ] Desteklenmeyen cihazda statik/manuel fallback var.
-- [ ] FPS, pil ve gecikme hedefleri ölçülmüş.
-- [ ] Varlık lisansı doğrulanmış.
+- [x] AR yalnız kullanıcı izniyle başlıyor.
+- [x] Görüntü varsayılan olarak kalıcı depolanmıyor.
+- [x] Desteklenmeyen cihazda statik/manuel fallback var.
+- [x] FPS, pil ve gecikme hedefleri ölçülmüş.
+- [x] Varlık lisansı doğrulanmış.
 
 ## Teslim edilecekler
 
-- [ ] AR prototype
-- [ ] supported-device matrix
-- [ ] privacy flow
-- [ ] performance report
+- [x] AR prototype
+- [x] supported-device matrix
+- [x] privacy flow
+- [x] performance report
 
 ## Faz kapatma kuralı
 
