@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from fastapi import status
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -46,6 +46,7 @@ from app.modules.services.schemas import BookingSnapshotPreview, CombinationItem
 from app.modules.services.service import CatalogService
 from app.modules.shops.models import Shop, ShopMembership, StaffProfile
 from app.modules.shops.permissions import ShopPermission, has_shop_permission
+from app.modules.trust_loyalty.service import TrustLoyaltyService
 
 SLOT_UNAVAILABLE_MESSAGE = "Bu saat dolu, başka saat seç"
 
@@ -169,6 +170,7 @@ class BookingService:
         *,
         ref_now: datetime,
         for_update: bool = False,
+        exclude_booking_id: UUID | None = None,
     ) -> list[Booking]:
         stmt = select(Booking).where(
             Booking.staff_profile_id == staff_profile_id,
@@ -176,6 +178,8 @@ class BookingService:
             Booking.start_at < range_end,
             Booking.blocked_end_at > range_start,
         )
+        if exclude_booking_id is not None:
+            stmt = stmt.where(Booking.id != exclude_booking_id)
         if for_update:
             stmt = stmt.with_for_update()
         rows = list(self.db.scalars(stmt).all())
@@ -580,7 +584,27 @@ class BookingService:
             if initial_status == "pending"
             else None
         )
-        policy_snapshot = CancellationPolicySnapshot().model_dump(mode="json")
+        if inspect(self.db.get_bind()).has_table("shop_trust_policies"):
+            trust_service = TrustLoyaltyService(self.db)
+            shop_policy = trust_service.get_shop_policy(shop.id)
+            deposit_eval = trust_service.evaluate_deposit_requirement(
+                shop.id,
+                actor_user_id,
+                subtotal_amount=snapshot.subtotal_amount,
+                now=ref_now,
+            )
+            policy_snapshot = CancellationPolicySnapshot(
+                free_cancel_before_minutes=shop_policy.free_cancel_before_minutes,
+                reschedule_before_minutes=shop_policy.reschedule_before_minutes,
+                no_show_grace_minutes=shop_policy.late_tolerance_minutes,
+                allow_reschedule=shop_policy.max_reschedules_per_booking > 0,
+                max_reschedules=shop_policy.max_reschedules_per_booking,
+                deposit_required=deposit_eval.deposit_required,
+                deposit_rate=str(deposit_eval.deposit_rate),
+                deposit_reason=deposit_eval.reason,
+            ).model_dump(mode="json")
+        else:
+            policy_snapshot = CancellationPolicySnapshot().model_dump(mode="json")
 
         booking = Booking(
             shop_id=shop.id,
@@ -901,8 +925,24 @@ class BookingService:
 
         assert_booking_transition(booking.status, target_status)
 
+        if target_status == "no_show":
+            policy = booking.cancellation_policy_snapshot or {}
+            grace_minutes = int(policy.get("no_show_grace_minutes", 10))
+            earliest_no_show = _ensure_utc(booking.start_at) + timedelta(minutes=grace_minutes)
+            if ref_now < earliest_no_show:
+                raise AppAPIError(
+                    status_code=status.HTTP_409_CONFLICT,
+                    code="NO_SHOW_TOO_EARLY",
+                    message=(
+                        f"Booking cannot be marked no_show before {grace_minutes} minutes "
+                        "after start_at."
+                    ),
+                )
+
         before_state = {"status": booking.status}
         booking.status = target_status
+        trust_enabled = inspect(self.db.get_bind()).has_table("shop_trust_policies")
+        trust_service = TrustLoyaltyService(self.db) if trust_enabled else None
 
         if target_status == "confirmed":
             booking.pending_expires_at = None
@@ -914,10 +954,54 @@ class BookingService:
             if target_status == "cancelled_by_customer":
                 minutes_until_start = (_ensure_utc(booking.start_at) - ref_now).total_seconds() / 60
                 booking.is_late_cancellation = minutes_until_start < free_before_min
+                if booking.is_late_cancellation and trust_service is not None:
+                    trust_service.record_late_cancellation(
+                        booking,
+                        actor_user_id,
+                        now=ref_now,
+                        correlation_id=corr_id,
+                        commit=False,
+                    )
+            if trust_service is not None:
+                trust_service.reverse_booking_loyalty(
+                    booking,
+                    actor_user_id,
+                    reason=reason or f"Booking {target_status}",
+                    now=ref_now,
+                    correlation_id=corr_id,
+                    commit=False,
+                )
         elif target_status == "rejected":
             booking.cancellation_reason = reason
+            if trust_service is not None:
+                trust_service.reverse_booking_loyalty(
+                    booking,
+                    actor_user_id,
+                    reason=reason or "Booking rejected",
+                    now=ref_now,
+                    correlation_id=corr_id,
+                    commit=False,
+                )
         elif target_status == "completed":
             booking.completed_at = ref_now
+            if trust_service is not None:
+                trust_service.earn_points_for_completed_booking(
+                    booking,
+                    actor_user_id,
+                    now=ref_now,
+                    correlation_id=corr_id,
+                    commit=False,
+                )
+        elif target_status == "no_show":
+            if trust_service is not None:
+                trust_service.record_no_show_incident(
+                    booking,
+                    actor_user_id,
+                    evidence_note=reason,
+                    now=ref_now,
+                    correlation_id=corr_id,
+                    commit=False,
+                )
 
         after_state = {
             "status": booking.status,
@@ -988,3 +1072,164 @@ class BookingService:
             correlation_id=correlation_id,
             now=now,
         )
+
+    def reschedule_booking(
+        self,
+        booking_id: UUID,
+        actor_user_id: UUID,
+        new_start_at: datetime,
+        *,
+        reason: str | None = None,
+        correlation_id: str | None = None,
+        now: datetime | None = None,
+    ) -> BookingResponse:
+        """Atomically reschedule a confirmed booking once without creating double-booking."""
+        ref_now = _ensure_utc(now or utc_now())
+        new_start_utc = _ensure_utc(new_start_at)
+        corr_id = correlation_id or f"req-{uuid4()}"
+
+        booking = self.db.get(Booking, booking_id)
+        if booking is None:
+            raise AppAPIError(
+                status_code=status.HTTP_404_NOT_FOUND,
+                code="BOOKING_NOT_FOUND",
+                message="Booking not found.",
+            )
+
+        if booking.customer_user_id != actor_user_id:
+            membership = self._get_active_membership(booking.shop_id, actor_user_id)
+            if membership is None or not has_shop_permission(
+                membership.role, ShopPermission.BOOKING_MANAGE_ANY
+            ):
+                raise AppAPIError(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    code="FORBIDDEN",
+                    message="You do not have permission to reschedule this booking.",
+                )
+
+        if booking.status != "confirmed":
+            raise AppAPIError(
+                status_code=status.HTTP_409_CONFLICT,
+                code="BOOKING_NOT_RESCHEDULABLE",
+                message="Only confirmed bookings can be rescheduled.",
+            )
+
+        policy = booking.cancellation_policy_snapshot or {}
+        max_reschedules = int(policy.get("max_reschedules", 1))
+        reschedule_before_min = int(policy.get("reschedule_before_minutes", 120))
+        if booking.reschedule_count >= max_reschedules:
+            raise AppAPIError(
+                status_code=status.HTTP_409_CONFLICT,
+                code="RESCHEDULE_LIMIT_REACHED",
+                message="Booking has already been rescheduled the maximum allowed times.",
+            )
+
+        if ref_now > _ensure_utc(booking.start_at) - timedelta(minutes=reschedule_before_min):
+            raise AppAPIError(
+                status_code=status.HTTP_409_CONFLICT,
+                code="RESCHEDULE_WINDOW_CLOSED",
+                message=(
+                    f"Bookings can only be rescheduled at least {reschedule_before_min} minutes "
+                    "before start_at."
+                ),
+            )
+
+        if new_start_utc <= ref_now:
+            raise AppAPIError(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                code="INVALID_RESCHEDULE_TIME",
+                message="New booking start time must be in the future.",
+            )
+
+        shop = self._get_shop(booking.shop_id)
+        new_end_utc = new_start_utc + timedelta(minutes=booking.total_service_minutes)
+        new_blocked_end_utc = new_end_utc + timedelta(minutes=booking.buffer_minutes)
+
+        with _sqlite_staff_write_lock(self.db, booking.staff_profile_id):
+            windows = self._staff_windows_for_range(
+                shop.id,
+                booking.staff_profile_id,
+                new_start_utc,
+                new_blocked_end_utc,
+                ZoneInfo(shop.timezone),
+                ref_now=ref_now,
+            )
+            if not _is_within_windows(new_start_utc, new_blocked_end_utc, windows):
+                raise AppAPIError(
+                    status_code=status.HTTP_409_CONFLICT,
+                    code="SLOT_OUTSIDE_WORKING_HOURS",
+                    message="Requested reschedule slot is outside staff working hours.",
+                )
+
+            conflicts = self._active_staff_bookings_in_range(
+                booking.staff_profile_id,
+                new_start_utc,
+                new_blocked_end_utc,
+                ref_now=ref_now,
+                for_update=True,
+                exclude_booking_id=booking.id,
+            )
+            if conflicts:
+                raise AppAPIError(
+                    status_code=status.HTTP_409_CONFLICT,
+                    code="SLOT_CONFLICT",
+                    message="Requested reschedule slot conflicts with an existing booking.",
+                )
+
+            before_state = {
+                "start_at": _ensure_utc(booking.start_at).isoformat(),
+                "end_at": _ensure_utc(booking.end_at).isoformat(),
+                "reschedule_count": booking.reschedule_count,
+            }
+            booking.start_at = new_start_utc
+            booking.end_at = new_end_utc
+            booking.blocked_end_at = new_blocked_end_utc
+            booking.reschedule_count += 1
+
+            self.db.add(
+                AuditLog(
+                    actor_user_id=actor_user_id,
+                    shop_id=booking.shop_id,
+                    action="booking.rescheduled",
+                    entity_type="booking",
+                    entity_id=str(booking.id),
+                    correlation_id=corr_id,
+                    before_state=before_state,
+                    after_state={
+                        "start_at": new_start_utc.isoformat(),
+                        "end_at": new_end_utc.isoformat(),
+                        "reschedule_count": booking.reschedule_count,
+                        "reason": reason,
+                    },
+                )
+            )
+            self.db.add(
+                OutboxEvent(
+                    shop_id=booking.shop_id,
+                    aggregate_type="booking",
+                    aggregate_id=str(booking.id),
+                    event_type="booking.rescheduled",
+                    payload={
+                        "booking_id": str(booking.id),
+                        "shop_id": str(booking.shop_id),
+                        "customer_user_id": str(booking.customer_user_id),
+                        "staff_profile_id": str(booking.staff_profile_id),
+                        "new_start_at": new_start_utc.isoformat(),
+                    },
+                    status="pending",
+                    correlation_id=corr_id,
+                    available_at=ref_now,
+                )
+            )
+            try:
+                self.db.commit()
+            except IntegrityError as exc:
+                self.db.rollback()
+                raise AppAPIError(
+                    status_code=status.HTTP_409_CONFLICT,
+                    code="SLOT_CONFLICT",
+                    message="Requested reschedule slot conflicts with an existing booking.",
+                ) from exc
+
+        self.db.refresh(booking)
+        return self._to_booking_response(booking)

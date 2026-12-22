@@ -124,9 +124,10 @@ def evaluate_booking_payment_policy(booking: Booking, *, now: datetime) -> Polic
 
     if booking.status in ("cancelled_by_customer", "rejected", "expired"):
         cancel_time = booking.cancelled_at or now
-        is_late = booking.is_late_cancellation or (
-            (booking.start_at - cancel_time) < FREE_CANCEL_LEAD
-        )
+        policy = booking.cancellation_policy_snapshot or {}
+        free_cancel_minutes = int(policy.get("free_cancel_before_minutes", 120))
+        lead = timedelta(minutes=free_cancel_minutes)
+        is_late = booking.is_late_cancellation or ((booking.start_at - cancel_time) < lead)
         if booking.status == "cancelled_by_customer" and is_late:
             return PolicyDecision(
                 decision="late_cancel_forfeit",
@@ -134,7 +135,10 @@ def evaluate_booking_payment_policy(booking: Booking, *, now: datetime) -> Polic
                 refund_ratio=Decimal("0.00"),
                 forfeit_ratio=Decimal("1.00"),
                 evaluated_at=now,
-                reason="Cancelled less than 2 hours before start_at; deposit is forfeited.",
+                reason=(
+                    f"Cancelled less than {free_cancel_minutes} minutes before start_at; "
+                    "deposit is forfeited."
+                ),
             )
         return PolicyDecision(
             decision="free_cancel",

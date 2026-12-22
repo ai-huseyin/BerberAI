@@ -479,6 +479,30 @@
         "title": "AvailabilityWindow",
         "type": "object"
       },
+      "BehaviorRuleItem": {
+        "description": "Plain-language behavior rule shown to customers.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "description"
+        ],
+        "title": "BehaviorRuleItem",
+        "type": "object"
+      },
       "BookingCreateRequest": {
         "description": "Client booking payload; server recomputes prices, durations, and eligibility.",
         "properties": {
@@ -605,6 +629,33 @@
           "total"
         ],
         "title": "BookingListResponse",
+        "type": "object"
+      },
+      "BookingRescheduleRequest": {
+        "description": "One-time customer/shop booking reschedule request.",
+        "properties": {
+          "new_start_at": {
+            "format": "date-time",
+            "title": "New Start At",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "new_start_at"
+        ],
+        "title": "BookingRescheduleRequest",
         "type": "object"
       },
       "BookingResponse": {
@@ -926,7 +977,7 @@
         "type": "string"
       },
       "BookingTransitionRequest": {
-        "description": "Optional reason payload for reject/cancel transitions.",
+        "description": "Optional reason payload for reject/cancel/no-show transitions.",
         "properties": {
           "reason": {
             "anyOf": [
@@ -1054,6 +1105,27 @@
             "title": "Allow Reschedule",
             "type": "boolean"
           },
+          "deposit_rate": {
+            "default": "0.2000",
+            "title": "Deposit Rate",
+            "type": "string"
+          },
+          "deposit_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Reason"
+          },
+          "deposit_required": {
+            "default": false,
+            "title": "Deposit Required",
+            "type": "boolean"
+          },
           "free_cancel_before_minutes": {
             "default": 120,
             "minimum": 0.0,
@@ -1075,9 +1147,15 @@
             "type": "integer"
           },
           "no_show_grace_minutes": {
-            "default": 15,
+            "default": 10,
             "minimum": 0.0,
             "title": "No Show Grace Minutes",
+            "type": "integer"
+          },
+          "reschedule_before_minutes": {
+            "default": 120,
+            "minimum": 0.0,
+            "title": "Reschedule Before Minutes",
             "type": "integer"
           }
         },
@@ -1386,6 +1464,237 @@
         "title": "ContractMetaResponse",
         "type": "object"
       },
+      "CustomerExemptionCreateRequest": {
+        "description": "Grant deposit exemption to a loyal/VIP customer.",
+        "properties": {
+          "customer_user_id": {
+            "format": "uuid",
+            "title": "Customer User Id",
+            "type": "string"
+          },
+          "exemption_type": {
+            "default": "loyal_customer",
+            "enum": [
+              "loyal_customer",
+              "vip",
+              "manual_waiver"
+            ],
+            "title": "Exemption Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "reason": {
+            "maxLength": 280,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_user_id",
+          "reason"
+        ],
+        "title": "CustomerExemptionCreateRequest",
+        "type": "object"
+      },
+      "CustomerExemptionListResponse": {
+        "description": "List of customer exemptions for a shop.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerExemptionResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "CustomerExemptionListResponse",
+        "type": "object"
+      },
+      "CustomerExemptionResponse": {
+        "description": "Customer exemption record.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_user_id": {
+            "format": "uuid",
+            "title": "Customer User Id",
+            "type": "string"
+          },
+          "exemption_type": {
+            "title": "Exemption Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "granted_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted By User Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By User Id"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shop_id",
+          "customer_user_id",
+          "exemption_type",
+          "reason",
+          "is_active",
+          "created_at"
+        ],
+        "title": "CustomerExemptionResponse",
+        "type": "object"
+      },
+      "CustomerTrustSummaryResponse": {
+        "description": "Customer trust standing, behavior rules, and active risk events for a shop.",
+        "properties": {
+          "active_risk_events": {
+            "items": {
+              "$ref": "#/components/schemas/TrustRiskEventPublicResponse"
+            },
+            "title": "Active Risk Events",
+            "type": "array"
+          },
+          "behavior_rules": {
+            "items": {
+              "$ref": "#/components/schemas/BehaviorRuleItem"
+            },
+            "title": "Behavior Rules",
+            "type": "array"
+          },
+          "deposit_reason": {
+            "title": "Deposit Reason",
+            "type": "string"
+          },
+          "deposit_required_for_next_booking": {
+            "title": "Deposit Required For Next Booking",
+            "type": "boolean"
+          },
+          "exemption_active": {
+            "title": "Exemption Active",
+            "type": "boolean"
+          },
+          "late_cancel_count": {
+            "minimum": 0.0,
+            "title": "Late Cancel Count",
+            "type": "integer"
+          },
+          "no_show_count": {
+            "minimum": 0.0,
+            "title": "No Show Count",
+            "type": "integer"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          },
+          "status_label": {
+            "enum": [
+              "good_standing",
+              "caution",
+              "deposit_required"
+            ],
+            "title": "Status Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shop_id",
+          "status_label",
+          "deposit_required_for_next_booking",
+          "deposit_reason",
+          "exemption_active",
+          "no_show_count",
+          "late_cancel_count",
+          "behavior_rules",
+          "active_risk_events"
+        ],
+        "title": "CustomerTrustSummaryResponse",
+        "type": "object"
+      },
       "DeadLetterReportResponse": {
         "properties": {
           "failed_notifications": {
@@ -1408,6 +1717,57 @@
           "failed_notifications"
         ],
         "title": "DeadLetterReportResponse",
+        "type": "object"
+      },
+      "DepositEvaluationResponse": {
+        "description": "Transparent pre-booking deposit requirement evaluation.",
+        "properties": {
+          "customer_user_id": {
+            "format": "uuid",
+            "title": "Customer User Id",
+            "type": "string"
+          },
+          "deposit_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyAmount"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deposit_rate": {
+            "title": "Deposit Rate",
+            "type": "string"
+          },
+          "deposit_required": {
+            "title": "Deposit Required",
+            "type": "boolean"
+          },
+          "exemption_active": {
+            "title": "Exemption Active",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shop_id",
+          "customer_user_id",
+          "deposit_required",
+          "deposit_rate",
+          "reason",
+          "exemption_active"
+        ],
+        "title": "DepositEvaluationResponse",
         "type": "object"
       },
       "DevicePushTokenListResponse": {
@@ -1916,6 +2276,469 @@
           "entries"
         ],
         "title": "LedgerSummaryResponse",
+        "type": "object"
+      },
+      "LoyaltyAccountListResponse": {
+        "description": "All loyalty accounts for the authenticated customer.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyAccountResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "LoyaltyAccountListResponse",
+        "type": "object"
+      },
+      "LoyaltyAccountResponse": {
+        "description": "Customer loyalty account balance summary.",
+        "properties": {
+          "customer_user_id": {
+            "format": "uuid",
+            "title": "Customer User Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "late_cancel_count": {
+            "minimum": 0.0,
+            "title": "Late Cancel Count",
+            "type": "integer"
+          },
+          "no_show_count": {
+            "minimum": 0.0,
+            "title": "No Show Count",
+            "type": "integer"
+          },
+          "points_balance": {
+            "minimum": 0.0,
+            "title": "Points Balance",
+            "type": "integer"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shop_id",
+          "customer_user_id",
+          "points_balance",
+          "no_show_count",
+          "late_cancel_count",
+          "updated_at"
+        ],
+        "title": "LoyaltyAccountResponse",
+        "type": "object"
+      },
+      "LoyaltyRedeemRequest": {
+        "description": "Atomically redeem a loyalty reward onto an active booking.",
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "reward_id": {
+            "format": "uuid",
+            "title": "Reward Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reward_id",
+          "booking_id"
+        ],
+        "title": "LoyaltyRedeemRequest",
+        "type": "object"
+      },
+      "LoyaltyRedemptionResponse": {
+        "description": "Atomic loyalty redemption record.",
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "discount_applied_amount": {
+            "title": "Discount Applied Amount",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "loyalty_account_id": {
+            "format": "uuid",
+            "title": "Loyalty Account Id",
+            "type": "string"
+          },
+          "loyalty_transaction_id": {
+            "format": "uuid",
+            "title": "Loyalty Transaction Id",
+            "type": "string"
+          },
+          "points_spent": {
+            "title": "Points Spent",
+            "type": "integer"
+          },
+          "reversed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed At"
+          },
+          "reward_id": {
+            "format": "uuid",
+            "title": "Reward Id",
+            "type": "string"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shop_id",
+          "loyalty_account_id",
+          "reward_id",
+          "booking_id",
+          "loyalty_transaction_id",
+          "points_spent",
+          "discount_applied_amount",
+          "status",
+          "created_at"
+        ],
+        "title": "LoyaltyRedemptionResponse",
+        "type": "object"
+      },
+      "LoyaltyRewardCreateRequest": {
+        "description": "Create a shop loyalty reward.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 280,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "discount_amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Amount"
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Percent"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          },
+          "points_cost": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000.0,
+            "title": "Points Cost",
+            "type": "integer"
+          },
+          "reward_type": {
+            "enum": [
+              "free_addon_service",
+              "discount_amount",
+              "discount_percent"
+            ],
+            "title": "Reward Type",
+            "type": "string"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          }
+        },
+        "required": [
+          "name",
+          "reward_type",
+          "points_cost"
+        ],
+        "title": "LoyaltyRewardCreateRequest",
+        "type": "object"
+      },
+      "LoyaltyRewardResponse": {
+        "description": "Loyalty reward catalog item.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "discount_amount": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Amount"
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Percent"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points_cost": {
+            "title": "Points Cost",
+            "type": "integer"
+          },
+          "reward_type": {
+            "title": "Reward Type",
+            "type": "string"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shop_id",
+          "name",
+          "reward_type",
+          "points_cost",
+          "is_active",
+          "created_at"
+        ],
+        "title": "LoyaltyRewardResponse",
+        "type": "object"
+      },
+      "LoyaltySummaryResponse": {
+        "description": "Customer's loyalty balance, ledger history, and available rewards at a shop.",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/LoyaltyAccountResponse"
+          },
+          "available_rewards": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyRewardResponse"
+            },
+            "title": "Available Rewards",
+            "type": "array"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyTransactionResponse"
+            },
+            "title": "Transactions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "account",
+          "transactions",
+          "available_rewards"
+        ],
+        "title": "LoyaltySummaryResponse",
+        "type": "object"
+      },
+      "LoyaltyTransactionResponse": {
+        "description": "Append-only loyalty ledger transaction.",
+        "properties": {
+          "booking_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "loyalty_account_id": {
+            "format": "uuid",
+            "title": "Loyalty Account Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "points_delta": {
+            "title": "Points Delta",
+            "type": "integer"
+          },
+          "reversed_transaction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed Transaction Id"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          },
+          "tx_type": {
+            "title": "Tx Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shop_id",
+          "loyalty_account_id",
+          "tx_type",
+          "points_delta",
+          "note",
+          "created_at"
+        ],
+        "title": "LoyaltyTransactionResponse",
         "type": "object"
       },
       "MfaEnrollResponse": {
@@ -6011,6 +6834,226 @@
         "title": "ShopSlotsAvailabilityResponse",
         "type": "object"
       },
+      "ShopTrustPolicyResponse": {
+        "description": "Configurable per-shop cancellation, no-show, deposit, and loyalty policy.",
+        "properties": {
+          "deposit_mode": {
+            "enum": [
+              "never",
+              "risk_based",
+              "always"
+            ],
+            "title": "Deposit Mode",
+            "type": "string"
+          },
+          "deposit_rate": {
+            "title": "Deposit Rate",
+            "type": "string"
+          },
+          "free_cancel_before_minutes": {
+            "minimum": 0.0,
+            "title": "Free Cancel Before Minutes",
+            "type": "integer"
+          },
+          "late_tolerance_minutes": {
+            "minimum": 0.0,
+            "title": "Late Tolerance Minutes",
+            "type": "integer"
+          },
+          "loyalty_daily_earn_cap": {
+            "minimum": 0.0,
+            "title": "Loyalty Daily Earn Cap",
+            "type": "integer"
+          },
+          "loyalty_enabled": {
+            "title": "Loyalty Enabled",
+            "type": "boolean"
+          },
+          "loyalty_point_expiry_days": {
+            "minimum": 1.0,
+            "title": "Loyalty Point Expiry Days",
+            "type": "integer"
+          },
+          "loyalty_points_per_currency": {
+            "title": "Loyalty Points Per Currency",
+            "type": "string"
+          },
+          "max_reschedules_per_booking": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Max Reschedules Per Booking",
+            "type": "integer"
+          },
+          "reschedule_before_minutes": {
+            "minimum": 0.0,
+            "title": "Reschedule Before Minutes",
+            "type": "integer"
+          },
+          "risk_event_ttl_days": {
+            "minimum": 1.0,
+            "title": "Risk Event Ttl Days",
+            "type": "integer"
+          },
+          "risk_no_show_threshold": {
+            "minimum": 1.0,
+            "title": "Risk No Show Threshold",
+            "type": "integer"
+          },
+          "risk_trust_score_threshold": {
+            "title": "Risk Trust Score Threshold",
+            "type": "string"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shop_id",
+          "free_cancel_before_minutes",
+          "reschedule_before_minutes",
+          "max_reschedules_per_booking",
+          "late_tolerance_minutes",
+          "deposit_mode",
+          "deposit_rate",
+          "risk_no_show_threshold",
+          "risk_trust_score_threshold",
+          "risk_event_ttl_days",
+          "loyalty_enabled",
+          "loyalty_points_per_currency",
+          "loyalty_point_expiry_days",
+          "loyalty_daily_earn_cap",
+          "updated_at"
+        ],
+        "title": "ShopTrustPolicyResponse",
+        "type": "object"
+      },
+      "ShopTrustPolicyUpdateRequest": {
+        "description": "Update payload for shop trust and loyalty policy.",
+        "properties": {
+          "deposit_mode": {
+            "default": "risk_based",
+            "enum": [
+              "never",
+              "risk_based",
+              "always"
+            ],
+            "title": "Deposit Mode",
+            "type": "string"
+          },
+          "deposit_rate": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.2000",
+            "title": "Deposit Rate"
+          },
+          "free_cancel_before_minutes": {
+            "default": 120,
+            "maximum": 10080.0,
+            "minimum": 0.0,
+            "title": "Free Cancel Before Minutes",
+            "type": "integer"
+          },
+          "late_tolerance_minutes": {
+            "default": 10,
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Late Tolerance Minutes",
+            "type": "integer"
+          },
+          "loyalty_daily_earn_cap": {
+            "default": 500,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Loyalty Daily Earn Cap",
+            "type": "integer"
+          },
+          "loyalty_enabled": {
+            "default": true,
+            "title": "Loyalty Enabled",
+            "type": "boolean"
+          },
+          "loyalty_point_expiry_days": {
+            "default": 365,
+            "maximum": 1825.0,
+            "minimum": 1.0,
+            "title": "Loyalty Point Expiry Days",
+            "type": "integer"
+          },
+          "loyalty_points_per_currency": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "0.10",
+            "title": "Loyalty Points Per Currency"
+          },
+          "max_reschedules_per_booking": {
+            "default": 1,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Max Reschedules Per Booking",
+            "type": "integer"
+          },
+          "reschedule_before_minutes": {
+            "default": 120,
+            "maximum": 10080.0,
+            "minimum": 0.0,
+            "title": "Reschedule Before Minutes",
+            "type": "integer"
+          },
+          "risk_event_ttl_days": {
+            "default": 90,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Risk Event Ttl Days",
+            "type": "integer"
+          },
+          "risk_no_show_threshold": {
+            "default": 2,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Risk No Show Threshold",
+            "type": "integer"
+          },
+          "risk_trust_score_threshold": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "70.00",
+            "title": "Risk Trust Score Threshold"
+          }
+        },
+        "title": "ShopTrustPolicyUpdateRequest",
+        "type": "object"
+      },
       "ShopUpdateRequest": {
         "description": "Partial update of shop profile details.",
         "properties": {
@@ -6747,6 +7790,265 @@
           "user_id"
         ],
         "title": "TokenPairResponse",
+        "type": "object"
+      },
+      "TrustDisputeCreateRequest": {
+        "description": "Customer dispute/appeal payload for a no-show or risk event.",
+        "properties": {
+          "evidence_note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Note"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "TrustDisputeCreateRequest",
+        "type": "object"
+      },
+      "TrustDisputeListResponse": {
+        "description": "List of trust disputes.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrustDisputeResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "TrustDisputeListResponse",
+        "type": "object"
+      },
+      "TrustDisputeResolveRequest": {
+        "description": "Shop or admin resolution of a customer dispute.",
+        "properties": {
+          "decision": {
+            "enum": [
+              "upheld",
+              "rejected"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "resolution_note": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Resolution Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "resolution_note"
+        ],
+        "title": "TrustDisputeResolveRequest",
+        "type": "object"
+      },
+      "TrustDisputeResponse": {
+        "description": "Trust dispute / appeal record.",
+        "properties": {
+          "booking_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "customer_user_id": {
+            "format": "uuid",
+            "title": "Customer User Id",
+            "type": "string"
+          },
+          "evidence_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Note"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "resolution_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution Note"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By User Id"
+          },
+          "risk_event_id": {
+            "format": "uuid",
+            "title": "Risk Event Id",
+            "type": "string"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shop_id",
+          "customer_user_id",
+          "risk_event_id",
+          "status",
+          "reason",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TrustDisputeResponse",
+        "type": "object"
+      },
+      "TrustRiskEventPublicResponse": {
+        "description": "Customer-facing risk event (omits internal scoring weights).",
+        "properties": {
+          "booking_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Id"
+          },
+          "can_dispute": {
+            "title": "Can Dispute",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "shop_id": {
+            "format": "uuid",
+            "title": "Shop Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shop_id",
+          "event_type",
+          "purpose",
+          "explanation",
+          "status",
+          "expires_at",
+          "can_dispute",
+          "created_at"
+        ],
+        "title": "TrustRiskEventPublicResponse",
         "type": "object"
       },
       "UserBlockRequest": {
@@ -12375,6 +13677,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BookingTransitionRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -12729,6 +14048,135 @@
           }
         },
         "summary": "Reject a pending booking (shop owner/manager/assigned staff)",
+        "tags": [
+          "bookings"
+        ]
+      }
+    },
+    "/api/v1/bookings/{booking_id}/reschedule": {
+      "post": {
+        "operationId": "reschedule_booking_api_v1_bookings__booking_id__reschedule_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRescheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "One-time reschedule of a confirmed booking to an available slot",
         "tags": [
           "bookings"
         ]
@@ -17443,6 +18891,359 @@
         ]
       }
     },
+    "/api/v1/shops/{shop_id}/loyalty/me": {
+      "get": {
+        "operationId": "get_my_shop_loyalty_api_v1_shops__shop_id__loyalty_me_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltySummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get customer loyalty balance, ledger history, and rewards at a shop",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/shops/{shop_id}/loyalty/rewards": {
+      "get": {
+        "operationId": "list_shop_rewards_api_v1_shops__shop_id__loyalty_rewards_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LoyaltyRewardResponse"
+                  },
+                  "title": "Response List Shop Rewards Api V1 Shops  Shop Id  Loyalty Rewards Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List active loyalty rewards for a shop",
+        "tags": [
+          "trust_loyalty"
+        ]
+      },
+      "post": {
+        "operationId": "create_shop_reward_api_v1_shops__shop_id__loyalty_rewards_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyRewardCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyRewardResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Create a shop loyalty reward",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
     "/api/v1/shops/{shop_id}/manage": {
       "get": {
         "operationId": "get_internal_shop_api_v1_shops__shop_id__manage_get",
@@ -18337,6 +20138,236 @@
         "summary": "Create a business-model-aware payout or settlement",
         "tags": [
           "payments"
+        ]
+      }
+    },
+    "/api/v1/shops/{shop_id}/policies/trust": {
+      "get": {
+        "operationId": "get_shop_trust_policy_api_v1_shops__shop_id__policies_trust_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTrustPolicyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get configurable cancellation, no-show, deposit, and loyalty policy for a shop",
+        "tags": [
+          "trust_loyalty"
+        ]
+      },
+      "put": {
+        "operationId": "update_shop_trust_policy_api_v1_shops__shop_id__policies_trust_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopTrustPolicyUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopTrustPolicyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Update shop cancellation, no-show, deposit, and loyalty policy",
+        "tags": [
+          "trust_loyalty"
         ]
       }
     },
@@ -20785,6 +22816,758 @@
         ]
       }
     },
+    "/api/v1/shops/{shop_id}/trust/deposit-evaluation": {
+      "get": {
+        "operationId": "evaluate_deposit_requirement_api_v1_shops__shop_id__trust_deposit_evaluation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subtotal_amount",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subtotal Amount"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepositEvaluationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Evaluate pre-booking deposit requirement for the authenticated customer",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/shops/{shop_id}/trust/disputes": {
+      "get": {
+        "operationId": "list_shop_disputes_api_v1_shops__shop_id__trust_disputes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustDisputeListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List trust disputes for a shop (shop manager/owner)",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/shops/{shop_id}/trust/exemptions": {
+      "get": {
+        "operationId": "list_shop_exemptions_api_v1_shops__shop_id__trust_exemptions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerExemptionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List deposit exemptions for a shop",
+        "tags": [
+          "trust_loyalty"
+        ]
+      },
+      "post": {
+        "operationId": "grant_shop_exemption_api_v1_shops__shop_id__trust_exemptions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerExemptionCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerExemptionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Grant a loyal/VIP customer deposit exemption",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/shops/{shop_id}/trust/exemptions/{exemption_id}": {
+      "delete": {
+        "operationId": "revoke_shop_exemption_api_v1_shops__shop_id__trust_exemptions__exemption_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "exemption_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exemption Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerExemptionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Revoke a customer deposit exemption",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/shops/{shop_id}/trust/me": {
+      "get": {
+        "operationId": "get_my_trust_summary_api_v1_shops__shop_id__trust_me_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "shop_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shop Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerTrustSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Get customer trust standing, plain-language rules, and active risk events",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
     "/api/v1/shops/{shop_id}/working-hours": {
       "put": {
         "operationId": "upsert_working_hours_api_v1_shops__shop_id__working_hours_put",
@@ -20911,6 +23694,730 @@
         "summary": "Upsert weekly working hours for a shop or a specific staff member",
         "tags": [
           "scheduling"
+        ]
+      }
+    },
+    "/api/v1/trust/bookings/{booking_id}/no-show-dispute": {
+      "post": {
+        "operationId": "create_booking_dispute_api_v1_trust_bookings__booking_id__no_show_dispute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Booking Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrustDisputeCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustDisputeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Submit a customer dispute against a booking no-show/risk event",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/trust/disputes/me": {
+      "get": {
+        "operationId": "list_my_disputes_api_v1_trust_disputes_me_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustDisputeListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List customer's own trust disputes",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/trust/disputes/{dispute_id}/resolve": {
+      "post": {
+        "operationId": "resolve_dispute_api_v1_trust_disputes__dispute_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrustDisputeResolveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustDisputeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Resolve a customer trust dispute (upheld or rejected)",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/trust/loyalty/me": {
+      "get": {
+        "operationId": "list_my_loyalty_accounts_api_v1_trust_loyalty_me_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyAccountListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "List all loyalty accounts for the authenticated customer",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/trust/loyalty/redeem": {
+      "post": {
+        "operationId": "redeem_loyalty_reward_api_v1_trust_loyalty_redeem_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoyaltyRedeemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyRedemptionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Atomically redeem a loyalty reward onto an active booking",
+        "tags": [
+          "trust_loyalty"
+        ]
+      }
+    },
+    "/api/v1/trust/risk-events/{risk_event_id}/dispute": {
+      "post": {
+        "operationId": "create_risk_event_dispute_api_v1_trust_risk_events__risk_event_id__dispute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "risk_event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Risk Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrustDisputeCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustDisputeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Submit a customer dispute against a specific risk event",
+        "tags": [
+          "trust_loyalty"
         ]
       }
     },

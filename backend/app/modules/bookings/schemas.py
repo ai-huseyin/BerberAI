@@ -23,10 +23,14 @@ class CancellationPolicySnapshot(BaseModel):
     """Authoritative cancellation and no-show policy snapshot bound to a booking."""
 
     free_cancel_before_minutes: int = Field(default=120, ge=0)
+    reschedule_before_minutes: int = Field(default=120, ge=0)
     late_cancel_fee_percent: int = Field(default=0, ge=0, le=100)
-    no_show_grace_minutes: int = Field(default=15, ge=0)
+    no_show_grace_minutes: int = Field(default=10, ge=0)
     allow_reschedule: bool = True
     max_reschedules: int = Field(default=1, ge=0, le=1)
+    deposit_required: bool = False
+    deposit_rate: str = "0.2000"
+    deposit_reason: str | None = None
 
 
 class BookingCreateRequest(BaseModel):
@@ -89,8 +93,15 @@ class BookingListResponse(BaseModel):
 
 
 class BookingTransitionRequest(BaseModel):
-    """Optional reason payload for reject/cancel transitions."""
+    """Optional reason payload for reject/cancel/no-show transitions."""
 
+    reason: str | None = Field(default=None, max_length=240)
+
+
+class BookingRescheduleRequest(BaseModel):
+    """One-time customer/shop booking reschedule request."""
+
+    new_start_at: datetime
     reason: str | None = Field(default=None, max_length=240)
 
 

@@ -59,7 +59,16 @@ from app.modules.shops.models import (
     StaffInvitation,
     StaffProfile,
 )
-from app.modules.trust_loyalty.models import LoyaltyAccount, LoyaltyTransaction
+from app.modules.trust_loyalty.models import (
+    CustomerExemption,
+    LoyaltyAccount,
+    LoyaltyRedemption,
+    LoyaltyReward,
+    LoyaltyTransaction,
+    ShopTrustPolicy,
+    TrustDispute,
+    TrustRiskEvent,
+)
 
 __all__ = [
     "AccountDeletionRequest",
@@ -72,9 +81,12 @@ __all__ = [
     "OutboxEvent",
     "Break",
     "Consent",
+    "CustomerExemption",
     "DevicePushToken",
     "LedgerEntry",
     "LoyaltyAccount",
+    "LoyaltyRedemption",
+    "LoyaltyReward",
     "LoyaltyTransaction",
     "MfaEnrollment",
     "Notification",
@@ -101,10 +113,13 @@ __all__ = [
     "ShopMedia",
     "ShopMembership",
     "ShopReport",
+    "ShopTrustPolicy",
     "StaffInvitation",
     "StaffProfile",
     "StaffService",
     "TimeOff",
+    "TrustDispute",
+    "TrustRiskEvent",
     "User",
     "UserCredential",
     "UserIdentity",

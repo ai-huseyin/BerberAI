@@ -14,6 +14,7 @@ from app.db.session import get_db_session
 from app.modules.bookings.schemas import (
     BookingCreateRequest,
     BookingListResponse,
+    BookingRescheduleRequest,
     BookingResponse,
     BookingTransitionRequest,
     ShopSlotsAvailabilityResponse,
@@ -225,10 +226,33 @@ def mark_no_show_booking(
     request: Request,
     auth: Annotated[AuthContext, Depends(get_auth_context)],
     booking_service: Annotated[BookingService, Depends(get_booking_service)],
+    payload: BookingTransitionRequest | None = None,
 ) -> BookingResponse:
     return booking_service.transition_booking(
         booking_id,
         auth.user.id,
         "no_show",
+        reason=payload.reason if payload else None,
+        correlation_id=get_correlation_id(request),
+    )
+
+
+@bookings_router.post(
+    "/bookings/{booking_id}/reschedule",
+    response_model=BookingResponse,
+    summary="One-time reschedule of a confirmed booking to an available slot",
+)
+def reschedule_booking(
+    booking_id: UUID,
+    payload: BookingRescheduleRequest,
+    request: Request,
+    auth: Annotated[AuthContext, Depends(get_auth_context)],
+    booking_service: Annotated[BookingService, Depends(get_booking_service)],
+) -> BookingResponse:
+    return booking_service.reschedule_booking(
+        booking_id,
+        auth.user.id,
+        payload.new_start_at,
+        reason=payload.reason,
         correlation_id=get_correlation_id(request),
     )
