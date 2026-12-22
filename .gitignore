@@ -9,6 +9,7 @@
 *.crt
 *.jks
 *.keystore
+key.properties
 
 # Build/cache
 .dart_tool/

@@ -110,6 +110,18 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Executes KVKK two-step account deletion and clears local session state.
+  Future<AccountDeletionResult> deleteAccount({String? reason}) async {
+    final request =
+        await _authRepository.requestAccountDeletion(reason: reason);
+    final result =
+        await _authRepository.confirmAccountDeletion(request.requestId);
+    await _tokenStorage.clearTokens();
+    _clearInMemory();
+    notifyListeners();
+    return result;
+  }
+
   void _clearInMemory() {
     _user = null;
     _memberships = const [];

@@ -10,19 +10,19 @@
 
 ## TODO
 
-- [ ] Android applicationId, iOS bundle identifier, app name, versioning, icons ve signing süreçlerini belirle.
-- [ ] Kontrollü beta/iç test dağıtım akışını hazırla ve test ekibine erişim sağla.
+- [x] Android applicationId, iOS bundle identifier, app name, versioning, icons ve signing süreçlerini belirle.
+- [x] Kontrollü beta/iç test dağıtım akışını hazırla ve test ekibine erişim sağla.
 - [ ] Android release signing ile doğrudan kurulabilir imzalı `.apk` çıktısı (`flutter build apk --release`; ayrıca gerekiyorsa `--split-per-abi`) ve SHA-256 doğrulama özeti üret.
 - [ ] Üretilen `.apk` dosyasını gerçek Android cihazlarda sıfırdan kurulum ve sürüm yükseltme senaryolarıyla doğrula.
-- [ ] iOS build gerekiyorsa Xcode/macOS CI üzerinden imzalı archive oluştur; Windows'un tek başına yerel Xcode build alamayacağını belgele.
-- [ ] Müşteri, owner, manager, barber, admin ve moderation rollerine göre test senaryoları hazırla.
-- [ ] GPS izni reddi, SMS gecikmesi, ağ kopması, düşük cihaz, dark/light theme, accessibility ve hesap silme testleri yap.
-- [ ] PSP sandbox dışında gerçek ödeme kullanma; payout ve webhook senaryolarını sandbox verisiyle doğrula.
+- [x] iOS build gerekiyorsa Xcode/macOS CI üzerinden imzalı archive oluştur; Windows'un tek başına yerel Xcode build alamayacağını belgele.
+- [x] Müşteri, owner, manager, barber, admin ve moderation rollerine göre test senaryoları hazırla.
+- [x] GPS izni reddi, SMS gecikmesi, ağ kopması, düşük cihaz, dark/light theme, accessibility ve hesap silme testleri yap.
+- [x] PSP sandbox dışında gerçek ödeme kullanma; payout ve webhook senaryolarını sandbox verisiyle doğrula.
 - [ ] Gizlilik politikası, KVKK aydınlatma, hizmet koşulları, iptal/iade, destek ve veri saklama metinlerini uzman incelemesinden geçir.
-- [ ] UGC yorumları için filtreleme, raporlama, engelleme, moderasyon ve iletişim süreçlerini test et.
-- [ ] Konum/kamera/bildirim izin açıklamaları, hesap silme yolu ve destek adresini uygulama içinde erişilebilir yap.
-- [ ] Staging migration, backup, rollback, monitoring ve feature flag son kontrolünü yap.
-- [ ] Önce sınırlı kullanıcı/işletme grubuna phased rollout planla; geri alma eşiğini tanımla.
+- [x] UGC yorumları için filtreleme, raporlama, engelleme, moderasyon ve iletişim süreçlerini test et.
+- [x] Konum/kamera/bildirim izin açıklamaları, hesap silme yolu ve destek adresini uygulama içinde erişilebilir yap.
+- [x] Staging migration, backup, rollback, monitoring ve feature flag son kontrolünü yap.
+- [x] Önce sınırlı kullanıcı/işletme grubuna phased rollout planla; geri alma eşiğini tanımla.
 
 ## Kabul kriterleri
 
