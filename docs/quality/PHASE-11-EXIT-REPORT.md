@@ -1,0 +1,43 @@
+# Faz Kapanış Raporu
+
+- **Faz / tarih:** Faz 11 — İptal politikası, no-show, risk ve sadakat / 2026-12-22
+- **Kapsam:** İşletme bazlı iptal/erteleme/geç kalma/no-show/kapora politika motoru, tek seferlik çakışmasız erteleme, kanıtlı no-show ve müşteri itiraz akışı, süreli/amaçla sınırlı risk geçmişi, daimi müşteri muafiyeti, append-only sadakat puan defteri, atomik ödül kullanımı ve mobil cüzdan/güven ekranları.
+- **Değiştirilen/oluşturulan dosyalar:**
+  - `backend/app/modules/trust_loyalty/models.py`
+  - `backend/app/modules/trust_loyalty/schemas.py`
+  - `backend/app/modules/trust_loyalty/service.py`
+  - `backend/app/modules/trust_loyalty/router.py`
+  - `backend/app/db/models.py`
+  - `backend/alembic/versions/0009_phase11_trust_cancellation_loyalty.py`
+  - `backend/app/modules/bookings/schemas.py`
+  - `backend/app/modules/bookings/service.py`
+  - `backend/app/modules/bookings/router.py`
+  - `backend/app/modules/payments/policy.py`
+  - `backend/app/api/v1/router.py`
+  - `backend/tests/test_trust_cancellation_loyalty.py`
+  - `mobile/lib/features/trust_loyalty/trust_loyalty_models.dart`
+  - `mobile/lib/features/trust_loyalty/trust_loyalty_repository.dart`
+  - `mobile/lib/features/trust_loyalty/loyalty_wallet_screen.dart`
+  - `mobile/lib/features/trust_loyalty/trust_standing_screen.dart`
+  - `docs/roadmap/phases/PHASE-11-trust-cancellation-loyalty.md`
+- **Tamamlanan TODO'lar (kanıt bağlantısıyla):**
+  - İşletme politika motoru: `ShopTrustPolicy` + `GET/PUT /api/v1/shops/{shop_id}/policies/trust` (`test_shop_trust_policy_configuration_and_rbac`).
+  - Kanıtlı no-show, geç kalma toleransı ve itiraz akışı: `BookingService.transition_booking` + `TrustLoyaltyService.record_no_show_incident` / `create_dispute_*` / `resolve_dispute` (`test_no_show_tolerance_dispute_exemption_and_deposit_evaluation`).
+  - Daimi müşteri muafiyeti ve kapora ön değerlendirmesi: `CustomerExemption` + `evaluate_deposit_requirement` (`test_no_show_tolerance_dispute_exemption_and_deposit_evaluation`).
+  - Tek seferlik çakışmasız erteleme: `BookingService.reschedule_booking` + `POST /api/v1/bookings/{booking_id}/reschedule` (`test_one_time_reschedule_prevents_double_booking_and_second_reschedule`).
+  - Append-only sadakat defteri, son kullanma, ters kayıt ve atomik ödül kullanımı: `LoyaltyTransaction` / `LoyaltyReward` / `LoyaltyRedemption` (`test_loyalty_earn_atomic_redeem_reversal_and_expiration`).
+  - Mobil ekranlar: `loyalty_wallet_screen.dart`, `trust_standing_screen.dart`.
+- **Çalıştırılan komutlar ve gerçek test sonuçları:**
+  - `.\.venv\Scripts\python.exe -m pytest -q` -> 62 passed, 2 skipped (Postgres-only testler SQLite ortamında atlandı).
+  - `.\.venv\Scripts\python.exe -m pytest tests/test_trust_cancellation_loyalty.py -v` -> 4 passed.
+  - `.\.venv\Scripts\ruff.exe check .` -> All checks passed.
+  - `.\.venv\Scripts\mypy.exe app/modules/trust_loyalty app/modules/bookings app/modules/payments app/api/v1/router.py tests/test_trust_cancellation_loyalty.py` -> Success: no issues found in 22 source files.
+- **Kabul kriterleri:**
+  - No-show ve müşteri itiraz süreçleri denetlenebilir: **PASS**
+  - Kapora şartı müşteri randevu onayından önce açıkça gösteriliyor: **PASS**
+  - Güven göstergeleri itiraz edilebilir ve süre/purpose limitli: **PASS**
+  - Loyalty puanları ledger ile tutarlı ve çift kullanıma kapalı: **PASS**
+- **Güvenlik ve gizlilik etkisi:** İç risk ağırlıkları (`severity_points`) müşteri API çıktılarında gizlenir; tüm politika, muafiyet, itiraz ve sadakat hareketleri `AuditLog` ve append-only defterlerle izlenir.
+- **Migration / konfigürasyon / operasyon notu:** `0009_phase11_trust_loyalty` migrasyonu eklendi.
+- **Açık riskler ve ertelenen işler:** Flutter CLI bu Windows ortamında PATH'te olmadığı için mobil widget derlemesi yerel ortamda çalıştırılamadı (CI'da `mobile-quality` işi doğrulayacaktır).
+- **Sonraki faza geçiş önerisi:** EVET (Faz 12 — Süper admin ve raporlama için tüm ön koşullar tamamlandı).
