@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     export_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=3600)
     export_rate_limit_per_15m: int = Field(default=5, ge=1, le=100)
     sms_abuse_threshold_per_hour: int = Field(default=100, ge=1)
+    api_rate_limit_enabled: bool = Field(default=True)
+    api_rate_limit_per_minute: int = Field(default=600, ge=10, le=10000)
     media_max_image_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
     media_max_doc_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
     media_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=86400)
