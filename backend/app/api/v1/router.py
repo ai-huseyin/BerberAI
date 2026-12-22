@@ -30,6 +30,7 @@ from app.modules.reviews.router import admin_reviews_router, reviews_router
 from app.modules.scheduling.router import scheduling_router
 from app.modules.services.router import services_router
 from app.modules.shops.router import admin_shops_router, media_router, shops_router
+from app.modules.style_assistant.router import style_assistant_router
 from app.modules.trust_loyalty.router import trust_loyalty_router
 
 api_v1_router = APIRouter(
@@ -61,6 +62,7 @@ api_v1_router.include_router(trust_loyalty_router)
 api_v1_router.include_router(admin_router)
 api_v1_router.include_router(support_router)
 api_v1_router.include_router(shop_analytics_router)
+api_v1_router.include_router(style_assistant_router)
 
 
 class BusinessModel(StrEnum):

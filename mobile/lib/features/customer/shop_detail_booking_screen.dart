@@ -4,6 +4,7 @@ import 'package:barber_platform_mobile/core/widgets/async_state_view.dart';
 import 'package:barber_platform_mobile/core/widgets/status_badge.dart';
 import 'package:barber_platform_mobile/features/customer/customer_models.dart';
 import 'package:barber_platform_mobile/features/customer/customer_repository.dart';
+import 'package:barber_platform_mobile/features/style_assistant/style_assistant_models.dart';
 import 'package:flutter/material.dart';
 
 class ShopDetailBookingScreen extends StatefulWidget {
@@ -13,12 +14,14 @@ class ShopDetailBookingScreen extends StatefulWidget {
     required this.repository,
     required this.onBookingCreated,
     this.initialDate,
+    this.initialHairModel,
   });
 
   final String shopId;
   final CustomerRepository repository;
   final ValueChanged<BookingRecord> onBookingCreated;
   final DateTime? initialDate;
+  final HairModelBookingDraft? initialHairModel;
 
   @override
   State<ShopDetailBookingScreen> createState() =>
@@ -42,12 +45,27 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
 
   bool _isSubmitting = false;
   String? _submitError;
+  HairModelBookingDraft? _selectedHairModel;
+  late final TextEditingController _hairStyleNameController;
+  late final TextEditingController _hairStyleNotesController;
 
   @override
   void initState() {
     super.initState();
     _selectedDate = widget.initialDate ?? DateTime.now();
+    _selectedHairModel = widget.initialHairModel;
+    _hairStyleNameController =
+        TextEditingController(text: _selectedHairModel?.styleName ?? '');
+    _hairStyleNotesController =
+        TextEditingController(text: _selectedHairModel?.notes ?? '');
     _loadInitial();
+  }
+
+  @override
+  void dispose() {
+    _hairStyleNameController.dispose();
+    _hairStyleNotesController.dispose();
+    super.dispose();
   }
 
   String get _dateIso {
@@ -133,6 +151,14 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
     final idempotencyKey =
         'mob-${widget.shopId}-${slot.staffProfileId}-${slot.startAtUtc.millisecondsSinceEpoch}';
 
+    final hairModelPayload = _selectedHairModel != null &&
+            _hairStyleNameController.text.trim().isNotEmpty
+        ? _selectedHairModel!.copyWith(
+            styleName: _hairStyleNameController.text.trim(),
+            notes: _hairStyleNotesController.text.trim(),
+          )
+        : null;
+
     try {
       final booking = await widget.repository.createBooking(
         shopId: widget.shopId,
@@ -140,6 +166,7 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
         startAtUtc: slot.startAtUtc,
         staffProfileId: slot.staffProfileId,
         idempotencyKey: idempotencyKey,
+        hairModel: hairModelPayload,
       );
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -186,6 +213,58 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
                       ),
                     ),
                   ),
+                  if (_selectedHairModel != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Card(
+                      key: const Key('selected-hair-model-card'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Stil Asistanı Referansı (Değiştirilebilir)',
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall,
+                                  ),
+                                ),
+                                TextButton(
+                                  key: const Key('clear-hair-model-button'),
+                                  onPressed: () {
+                                    setState(() {
+                                      _selectedHairModel = null;
+                                      _hairStyleNameController.clear();
+                                      _hairStyleNotesController.clear();
+                                    });
+                                  },
+                                  child: const Text('Kaldır'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            TextFormField(
+                              key: const Key('hair-model-name-field'),
+                              controller: _hairStyleNameController,
+                              decoration: const InputDecoration(
+                                labelText: 'Model Adı',
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            TextFormField(
+                              key: const Key('hair-model-notes-field'),
+                              controller: _hairStyleNotesController,
+                              decoration: const InputDecoration(
+                                labelText: 'Berbere Not',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.md),
                   Text('1. Hizmet Seçimi', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: AppSpacing.sm),

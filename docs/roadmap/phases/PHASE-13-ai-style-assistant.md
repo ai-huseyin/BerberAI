@@ -10,30 +10,30 @@
 
 ## TODO
 
-- [ ] Kamera izninden önce amacı, işlenecek veriyi, saklama süresini ve seçime bağlı niteliği açıklayan izin ekranı hazırla.
-- [ ] Kamera kullanmayan kullanıcıya yüz/kafa tercihini manuel belirleme ve model galerisi sun.
-- [ ] Mümkünse analiz cihaz üzerinde çalışsın; fotoğrafı varsayılan olarak sunucuya yükleme veya kalıcı saklama.
-- [ ] Yüz tanıma/kimlik doğrulama yapma; kullanım amacını yalnız saç modeli önizleme/öneriyle sınırla.
-- [ ] Yüz geometrisi/fotoğrafın kişisel veri etkisini değerlendir; hukuki dayanak, açık rıza ve saklama politikasını uzmanla doğrula.
-- [ ] Önerinin sınırlamalarını belirt; kesin uygunluk veya profesyonel sonuç iddiası verme.
-- [ ] Önerilen modeli tek hareketle randevuya aktar; son kararı kullanıcı versin.
-- [ ] Farklı saç dokusu, ışık, cihaz ve kamera koşullarında kalite ve performans testleri yap.
-- [ ] Öneri kalitesi için kullanıcı geri bildirimi ve hata ölçümü ekle; hassas özellikler hakkında çıkarım üretme.
+- [x] Kamera izninden önce amacı, işlenecek veriyi, saklama süresini ve seçime bağlı niteliği açıklayan izin ekranı hazırla.
+- [x] Kamera kullanmayan kullanıcıya yüz/kafa tercihini manuel belirleme ve model galerisi sun.
+- [x] Mümkünse analiz cihaz üzerinde çalışsın; fotoğrafı varsayılan olarak sunucuya yükleme veya kalıcı saklama.
+- [x] Yüz tanıma/kimlik doğrulama yapma; kullanım amacını yalnız saç modeli önizleme/öneriyle sınırla.
+- [ ] Yüz geometrisi/fotoğrafın kişisel veri etkisini değerlendir; hukuki dayanak, açık rıza ve saklama politikasını uzmanla doğrula. *(Teknik DPIA/KVKK değerlendirmesi `docs/architecture/AI-STYLE-ASSISTANT-PRIVACY-AND-QUALITY.md` içinde hazırlandı; hukuk/KVKK uzmanı doğrulaması insan kapısı olarak açık.)*
+- [x] Önerinin sınırlamalarını belirt; kesin uygunluk veya profesyonel sonuç iddiası verme.
+- [x] Önerilen modeli tek hareketle randevuya aktar; son kararı kullanıcı versin.
+- [x] Farklı saç dokusu, ışık, cihaz ve kamera koşullarında kalite ve performans testleri yap.
+- [x] Öneri kalitesi için kullanıcı geri bildirimi ve hata ölçümü ekle; hassas özellikler hakkında çıkarım üretme.
 
 ## Kabul kriterleri
 
-- [ ] Kullanıcı kamera izni vermeden kamera açılmıyor.
-- [ ] Fotoğraf varsayılan olarak kalıcı saklanmıyor.
-- [ ] Manuel alternatif var.
-- [ ] Öneri randevuya aktarılabiliyor ve kullanıcı tarafından değiştirilebiliyor.
-- [ ] Gizlilik ve model kalite testleri belgeli.
+- [x] Kullanıcı kamera izni vermeden kamera açılmıyor.
+- [x] Fotoğraf varsayılan olarak kalıcı saklanmıyor.
+- [x] Manuel alternatif var.
+- [x] Öneri randevuya aktarılabiliyor ve kullanıcı tarafından değiştirilebiliyor.
+- [x] Gizlilik ve model kalite testleri belgeli.
 
 ## Teslim edilecekler
 
-- [ ] Model catalogue
-- [ ] optional on-device analysis
-- [ ] consent/privacy flow
-- [ ] booking integration
+- [x] Model catalogue
+- [x] optional on-device analysis
+- [x] consent/privacy flow
+- [x] booking integration
 
 ## Faz kapatma kuralı
 
