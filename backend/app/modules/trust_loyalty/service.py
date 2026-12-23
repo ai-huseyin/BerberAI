@@ -1144,7 +1144,9 @@ class TrustLoyaltyService:
         correlation_id: str | None = None,
     ) -> LoyaltyRedemptionResponse:
         corr_id = correlation_id or f"req-{uuid4()}"
-        booking = self.db.get(Booking, payload.booking_id)
+        booking = self.db.scalar(
+            select(Booking).where(Booking.id == payload.booking_id).with_for_update()
+        )
         if booking is None:
             raise AppAPIError(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -1191,6 +1193,13 @@ class TrustLoyaltyService:
             )
 
         account = self._get_or_create_loyalty_account(booking.shop_id, customer_user_id)
+        locked_account = self.db.scalar(
+            select(LoyaltyAccount)
+            .where(LoyaltyAccount.id == account.id)
+            .with_for_update()
+        )
+        if locked_account is not None:
+            account = locked_account
         if account.points_balance < reward.points_cost:
             raise AppAPIError(
                 status_code=status.HTTP_409_CONFLICT,

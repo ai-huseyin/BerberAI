@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
+from app.core.api_standards import AppAPIError
 from app.core.feature_flags import require_feature_flag
 from app.modules.identity.dependencies import AuthContext, get_auth_context
 from app.modules.style_assistant.schemas import (
     StyleCatalogueResponse,
     StyleFeedbackRequest,
     StyleFeedbackResponse,
+    StylePhotoAnalysisRequest,
+    StylePhotoAnalysisResponse,
     StyleQualityMetricsResponse,
     StyleRecommendationRequest,
     StyleRecommendationResponse,
@@ -64,6 +69,33 @@ def record_style_feedback(
     service: Annotated[StyleAssistantService, Depends(get_style_assistant_service)],
 ) -> StyleFeedbackResponse:
     return service.record_feedback(payload)
+
+
+@style_assistant_router.post(
+    "/analyze-photo",
+    response_model=StylePhotoAnalysisResponse,
+    summary="Stateless face-photo validation, EXIF stripping, and style recommendation",
+)
+def analyze_style_photo(
+    payload: StylePhotoAnalysisRequest,
+    _auth: Annotated[AuthContext, Depends(get_auth_context)],
+    service: Annotated[StyleAssistantService, Depends(get_style_assistant_service)],
+) -> StylePhotoAnalysisResponse:
+    try:
+        raw_bytes = base64.b64decode(payload.image_base64, validate=True)
+    except binascii.Error as exc:
+        raise AppAPIError(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="INVALID_IMAGE_ENCODING",
+            message="Invalid base64 image payload.",
+        ) from exc
+    try:
+        return service.analyze_photo_stateless(
+            image_bytes=raw_bytes,
+            declared_mime_type=payload.declared_mime_type,
+        )
+    finally:
+        del raw_bytes
 
 
 @style_assistant_router.get(

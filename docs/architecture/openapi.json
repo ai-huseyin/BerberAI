@@ -9681,6 +9681,71 @@
         "title": "StyleFeedbackResponse",
         "type": "object"
       },
+      "StylePhotoAnalysisRequest": {
+        "additionalProperties": false,
+        "description": "Stateless face-photo analysis request (base64 payload, never persisted).",
+        "properties": {
+          "declared_mime_type": {
+            "maxLength": 64,
+            "minLength": 5,
+            "title": "Declared Mime Type",
+            "type": "string"
+          },
+          "image_base64": {
+            "maxLength": 10000000,
+            "minLength": 4,
+            "title": "Image Base64",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_base64",
+          "declared_mime_type"
+        ],
+        "title": "StylePhotoAnalysisRequest",
+        "type": "object"
+      },
+      "StylePhotoAnalysisResponse": {
+        "description": "Stateless face-photo validation & style hint response (zero server retention).",
+        "properties": {
+          "exif_stripped": {
+            "default": true,
+            "title": "Exif Stripped",
+            "type": "boolean"
+          },
+          "photo_stored": {
+            "default": false,
+            "title": "Photo Stored",
+            "type": "boolean"
+          },
+          "recommendations": {
+            "$ref": "#/components/schemas/StyleRecommendationResponse"
+          },
+          "sanitized_byte_size": {
+            "minimum": 1.0,
+            "title": "Sanitized Byte Size",
+            "type": "integer"
+          },
+          "server_photo_retention_seconds": {
+            "default": 0,
+            "maximum": 0.0,
+            "minimum": 0.0,
+            "title": "Server Photo Retention Seconds",
+            "type": "integer"
+          },
+          "verified_mime_type": {
+            "title": "Verified Mime Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verified_mime_type",
+          "sanitized_byte_size",
+          "recommendations"
+        ],
+        "title": "StylePhotoAnalysisResponse",
+        "type": "object"
+      },
       "StylePrivacyNotice": {
         "description": "Machine-readable privacy & limitation notice returned with catalogue/recommendations.",
         "properties": {
@@ -29400,6 +29465,125 @@
         "summary": "Upsert weekly working hours for a shop or a specific staff member",
         "tags": [
           "scheduling"
+        ]
+      }
+    },
+    "/api/v1/style-assistant/analyze-photo": {
+      "post": {
+        "operationId": "analyze_style_photo_api_v1_style_assistant_analyze_photo_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StylePhotoAnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StylePhotoAnalysisResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Stateless face-photo validation, EXIF stripping, and style recommendation",
+        "tags": [
+          "style-assistant"
         ]
       }
     },

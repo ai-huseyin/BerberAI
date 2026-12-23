@@ -57,11 +57,25 @@ abstract interface class ApiTransport {
   });
 }
 
-/// Default `dart:io` HTTP transport with TLS support and timeout handling.
+/// Default `dart:io` HTTP transport with TLS support, optional SSL pinning, and timeout handling.
 class DartHttpTransport implements ApiTransport {
-  DartHttpTransport({HttpClient? client}) : _client = client ?? HttpClient();
+  DartHttpTransport({
+    HttpClient? client,
+    List<int>? pinnedCertificatePemBytes,
+  }) : _client = client ?? _buildClient(pinnedCertificatePemBytes);
 
   final HttpClient _client;
+
+  static HttpClient _buildClient(List<int>? pinnedCertificatePemBytes) {
+    if (pinnedCertificatePemBytes != null && pinnedCertificatePemBytes.isNotEmpty) {
+      final context = SecurityContext(withTrustedRoots: false);
+      context.setTrustedCertificatesBytes(pinnedCertificatePemBytes);
+      final pinnedClient = HttpClient(context: context);
+      pinnedClient.badCertificateCallback = (cert, host, port) => false;
+      return pinnedClient;
+    }
+    return HttpClient();
+  }
 
   @override
   Future<ApiResponse> send({

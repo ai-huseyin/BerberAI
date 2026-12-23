@@ -22,6 +22,7 @@
 | 15 | `PHASE-15-security-performance.md` | Güvenlik, yük, dayanıklılık ve DR | 01–14 |
 | 16 | `PHASE-16-beta-store-release.md` | Beta testleri, APK çıktısı ve yayın | 15 |
 | 17 | `PHASE-17-production-operations.md` | Canlı işletim ve sürekli iyileştirme | 16 |
+| 18 | `PHASE-18-security-hardening.md` | Kapsamlı güvenlik sertleştirme ve açık kapatma | 17 |
 
 ## MVP sınırı
 İlk kullanılabilir ürünün hedefi: Faz 00–09'un gerekli müşteri/işletme akışları. Ödeme, güven/sadakat ve gelişmiş admin Faz 10–12'de; AI/AR Faz 13–14'te gelir. Faz 15–17 canlıya çıkış kapılarıdır. Faz 00'da bu sınır kullanıcı araştırması ve teknik maliyetle doğrulanmalıdır.

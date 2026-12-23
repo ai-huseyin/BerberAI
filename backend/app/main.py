@@ -1,10 +1,11 @@
 """FastAPI application entrypoint for the Barber Platform modular monolith."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_v1_router
 from app.core.api_standards import register_api_standards
-from app.core.config import get_settings
+from app.core.config import AppEnv, get_settings
 from app.core.observability import ObservabilityMiddleware, configure_structured_logging
 from app.core.security_middleware import (
     ApiAbuseProtectionMiddleware,
@@ -16,11 +17,27 @@ def create_app() -> FastAPI:
     """Construct and configure the FastAPI application."""
     settings = get_settings()
     configure_structured_logging()
+    is_prod = settings.app_env == AppEnv.PRODUCTION
     app = FastAPI(
         title="Barber Platform API",
         version="0.1.0",
         description="Barber Platform modular monolith REST API (/api/v1).",
         debug=settings.debug,
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None,
+        openapi_url=None if is_prod else "/openapi.json",
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Idempotency-Key",
+            "X-Correlation-ID",
+        ],
     )
     app.add_middleware(ApiAbuseProtectionMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)

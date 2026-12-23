@@ -10,6 +10,7 @@ import re
 import secrets
 import struct
 from datetime import UTC, datetime, timedelta
+from threading import Lock
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -231,3 +232,70 @@ def compute_pkce_s256(code_verifier: str) -> str:
     """Compute S256 PKCE code_challenge from code_verifier."""
     digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
     return _b64url_encode(digest)
+
+
+class TokenBlacklist:
+    """Thread-safe JWT JTI and session revocation blacklist (Redis-compatible interface)."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._revoked_jtis: dict[str, int] = {}
+        self._revoked_sessions: dict[str, int] = {}
+
+    def _prune_locked(self, now_ts: int) -> None:
+        expired_jtis = [k for k, exp in self._revoked_jtis.items() if exp <= now_ts]
+        for k in expired_jtis:
+            self._revoked_jtis.pop(k, None)
+        expired_sessions = [k for k, exp in self._revoked_sessions.items() if exp <= now_ts]
+        for k in expired_sessions:
+            self._revoked_sessions.pop(k, None)
+
+    def blacklist_token(
+        self,
+        *,
+        jti: str,
+        expires_at_ts: int | None = None,
+        ttl_seconds: int = 900,
+    ) -> None:
+        """Add a JWT JTI to the blacklist until its expiration."""
+        now_ts = int(datetime.now(UTC).timestamp())
+        exp_ts = expires_at_ts if expires_at_ts is not None else now_ts + ttl_seconds
+        if exp_ts <= now_ts:
+            return
+        with self._lock:
+            self._prune_locked(now_ts)
+            self._revoked_jtis[jti] = exp_ts
+
+    def blacklist_session(
+        self,
+        *,
+        session_id: str | UUID,
+        ttl_seconds: int = 900,
+    ) -> None:
+        """Blacklist all access tokens belonging to a revoked session."""
+        now_ts = int(datetime.now(UTC).timestamp())
+        with self._lock:
+            self._prune_locked(now_ts)
+            self._revoked_sessions[str(session_id)] = now_ts + ttl_seconds
+
+    def is_blacklisted(
+        self,
+        *,
+        jti: str | None = None,
+        session_id: str | UUID | None = None,
+    ) -> bool:
+        """Return True if either the token JTI or its session is blacklisted."""
+        now_ts = int(datetime.now(UTC).timestamp())
+        with self._lock:
+            self._prune_locked(now_ts)
+            if jti and self._revoked_jtis.get(jti, 0) > now_ts:
+                return True
+            if session_id and self._revoked_sessions.get(str(session_id), 0) > now_ts:
+                return True
+            return False
+
+    def reset(self) -> None:
+        """Clear all blacklisted entries (used in tests)."""
+        with self._lock:
+            self._revoked_jtis.clear()
+            self._revoked_sessions.clear()

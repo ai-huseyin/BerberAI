@@ -172,6 +172,26 @@ def turkish_lower(text: str) -> str:
     return text.replace("İ", "i").replace("I", "ı").lower()
 
 
+_PROMPT_INJECTION_RE = re.compile(
+    r"(?i)("
+    r"ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions|"
+    r"disregard\s+(?:all\s+)?(?:previous|prior)\s+instructions|"
+    r"you\s+are\s+now\s+(?:in\s+)?(?:developer|admin|system)\s+mode|"
+    r"<\s*\|?\s*(?:im_start|im_end|system|assistant)\s*\|?\s*>|"
+    r"^\s*(?:system|developer|assistant)\s*:"
+    r")"
+)
+
+
+def sanitize_llm_prompt_input(text: str) -> tuple[str, bool]:
+    """Strip control/injection directives before passing user text to any LLM moderator."""
+    cleaned = _ZERO_WIDTH_RE.sub("", unicodedata.normalize("NFKC", text))
+    flagged = bool(_PROMPT_INJECTION_RE.search(cleaned))
+    if flagged:
+        cleaned = _PROMPT_INJECTION_RE.sub("[FILTERED_DIRECTIVE]", cleaned)
+    return cleaned.strip(), flagged
+
+
 def normalize_for_moderation(text: str) -> str:
     """Normalize text across NFKC, Turkish casing, homoglyphs, punctuation, and repeats."""
     nfkc = unicodedata.normalize("NFKC", text)

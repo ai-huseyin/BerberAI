@@ -154,3 +154,23 @@ class StyleQualityMetricsResponse(BaseModel):
     by_issue_category: dict[str, int] = Field(default_factory=dict)
     by_hair_texture_total: dict[str, int] = Field(default_factory=dict)
     avg_on_device_latency_ms: float | None = Field(default=None, ge=0.0)
+
+
+class StylePhotoAnalysisRequest(BaseModel):
+    """Stateless face-photo analysis request (base64 payload, never persisted)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    image_base64: str = Field(min_length=4, max_length=10_000_000)
+    declared_mime_type: str = Field(min_length=5, max_length=64)
+
+
+class StylePhotoAnalysisResponse(BaseModel):
+    """Stateless face-photo validation & style hint response (zero server retention)."""
+
+    verified_mime_type: str
+    exif_stripped: bool = True
+    photo_stored: bool = False
+    server_photo_retention_seconds: int = Field(default=0, ge=0, le=0)
+    sanitized_byte_size: int = Field(ge=1)
+    recommendations: StyleRecommendationResponse

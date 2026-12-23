@@ -14,12 +14,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.api_standards import AppAPIError
-from app.core.config import Settings, get_settings
+from app.core.config import AppEnv, Settings, get_settings
 from app.db.session import get_db_session
 from app.modules.identity.models import MfaEnrollment, PlatformRole, User, UserSession
-from app.modules.identity.oidc import OidcTokenVerifier, StubOidcTokenVerifier
+from app.modules.identity.oidc import (
+    HttpOidcTokenVerifier,
+    OidcTokenVerifier,
+    StubOidcTokenVerifier,
+)
 from app.modules.identity.rate_limit import SlidingWindowRateLimiter, SmsAbuseMonitor
-from app.modules.identity.security import decode_access_token
+from app.modules.identity.security import TokenBlacklist, decode_access_token
 from app.modules.identity.service import IdentityService, _as_utc
 from app.modules.identity.sms import InMemorySmsSender, SmsSender
 from app.modules.shops.models import ShopMembership
@@ -33,6 +37,13 @@ class AuthContext:
     session: UserSession
     platform_roles: set[str]
     mfa_verified_at: datetime | None
+    token_jti: str | None = None
+    token_exp: int | None = None
+
+
+@lru_cache(maxsize=1)
+def get_token_blacklist() -> TokenBlacklist:
+    return TokenBlacklist()
 
 
 @lru_cache(maxsize=1)
@@ -53,6 +64,12 @@ def get_sms_monitor() -> SmsAbuseMonitor:
 
 @lru_cache(maxsize=1)
 def get_oidc_verifier() -> OidcTokenVerifier:
+    settings = get_settings()
+    if settings.app_env in (AppEnv.STAGING, AppEnv.PRODUCTION):
+        return HttpOidcTokenVerifier(
+            google_client_id=settings.oidc_google_client_id,
+            apple_client_id=settings.oidc_apple_client_id,
+        )
     return StubOidcTokenVerifier()
 
 
@@ -63,6 +80,7 @@ def get_identity_service(
     sms_sender: Annotated[SmsSender, Depends(get_sms_sender)],
     sms_monitor: Annotated[SmsAbuseMonitor, Depends(get_sms_monitor)],
     oidc_verifier: Annotated[OidcTokenVerifier, Depends(get_oidc_verifier)],
+    token_blacklist: Annotated[TokenBlacklist, Depends(get_token_blacklist)],
 ) -> IdentityService:
     return IdentityService(
         db=db,
@@ -71,12 +89,14 @@ def get_identity_service(
         sms_sender=sms_sender,
         sms_monitor=sms_monitor,
         oidc_verifier=oidc_verifier,
+        token_blacklist=token_blacklist,
     )
 
 
 def get_auth_context(
     db: Annotated[Session, Depends(get_db_session)],
     settings: Annotated[Settings, Depends(get_settings)],
+    token_blacklist: Annotated[TokenBlacklist | None, Depends(get_token_blacklist)] = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> AuthContext:
     """Authenticate Bearer JWT and verify active session and user status in DB."""
@@ -98,6 +118,23 @@ def get_auth_context(
             code="INVALID_TOKEN",
             message="Invalid token claims.",
         ) from exc
+
+    raw_jti = payload.get("jti")
+    token_jti = str(raw_jti) if raw_jti is not None else None
+    raw_exp = payload.get("exp")
+    token_exp = int(raw_exp) if isinstance(raw_exp, int) else None
+    if token_blacklist is not None and token_blacklist.is_blacklisted(session_id=session_id):
+        raise AppAPIError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="SESSION_REVOKED",
+            message="Session is invalid or revoked.",
+        )
+    if token_blacklist is not None and token_blacklist.is_blacklisted(jti=token_jti):
+        raise AppAPIError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="TOKEN_REVOKED",
+            message="Authentication token has been revoked.",
+        )
 
     now = datetime.now(UTC)
     session = db.scalar(select(UserSession).where(UserSession.id == session_id))
@@ -135,6 +172,8 @@ def get_auth_context(
         session=session,
         platform_roles=roles,
         mfa_verified_at=mfa_verified_at,
+        token_jti=token_jti,
+        token_exp=token_exp,
     )
 
 

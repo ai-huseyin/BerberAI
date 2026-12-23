@@ -44,6 +44,7 @@ from app.modules.identity.schemas import (
     TokenPairResponse,
 )
 from app.modules.identity.security import (
+    TokenBlacklist,
     compute_pkce_s256,
     constant_time_equals,
     create_access_token,
@@ -60,7 +61,8 @@ from app.modules.identity.security import (
 from app.modules.identity.sms import SmsSender
 
 IP_OTP_RULE = RateLimitRule(scope="otp_ip", limit=10, window_seconds=300)
-PHONE_OTP_RULE = RateLimitRule(scope="otp_phone", limit=5, window_seconds=300)
+IP_OTP_HOURLY_RULE = RateLimitRule(scope="otp_ip_1h", limit=20, window_seconds=3600)
+PHONE_OTP_RULE = RateLimitRule(scope="otp_phone", limit=3, window_seconds=3600)
 DEVICE_OTP_RULE = RateLimitRule(scope="otp_device", limit=5, window_seconds=300)
 ACCOUNT_OTP_RULE = RateLimitRule(scope="otp_account", limit=5, window_seconds=300)
 LOGIN_IP_RULE = RateLimitRule(scope="login_ip", limit=15, window_seconds=300)
@@ -84,6 +86,7 @@ class IdentityService:
         sms_sender: SmsSender,
         sms_monitor: SmsAbuseMonitor,
         oidc_verifier: OidcTokenVerifier,
+        token_blacklist: TokenBlacklist | None = None,
     ) -> None:
         self._db = db
         self._settings = settings
@@ -91,6 +94,7 @@ class IdentityService:
         self._sms_sender = sms_sender
         self._sms_monitor = sms_monitor
         self._oidc_verifier = oidc_verifier
+        self._token_blacklist = token_blacklist
 
     def request_otp(
         self,
@@ -108,6 +112,7 @@ class IdentityService:
         ip_hash = hmac_hash(self._settings.otp_hmac_secret, ip_address)
 
         self._rate_limiter.check_and_record(key=ip_hash, rule=IP_OTP_RULE, now=current)
+        self._rate_limiter.check_and_record(key=ip_hash, rule=IP_OTP_HOURLY_RULE, now=current)
         self._rate_limiter.check_and_record(key=phone_hash, rule=PHONE_OTP_RULE, now=current)
         self._rate_limiter.check_and_record(key=device_id, rule=DEVICE_OTP_RULE, now=current)
         if user_id is not None:
@@ -600,6 +605,14 @@ class IdentityService:
             select(RotatedRefreshToken).where(RotatedRefreshToken.token_hash == token_hash)
         )
         if reused is not None:
+            family_sessions = list(
+                self._db.scalars(
+                    select(UserSession.id).where(
+                        UserSession.token_family_id == reused.token_family_id,
+                        UserSession.revoked_at.is_(None),
+                    )
+                ).all()
+            )
             self._db.execute(
                 update(UserSession)
                 .where(
@@ -609,6 +622,10 @@ class IdentityService:
                 .values(revoked_at=current, revoke_reason="refresh_token_reuse_detected")
             )
             self._db.commit()
+            if self._token_blacklist is not None:
+                ttl = self._settings.access_token_ttl_minutes * 60
+                for sid in family_sessions:
+                    self._token_blacklist.blacklist_session(session_id=sid, ttl_seconds=ttl)
             raise AppAPIError(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 code="TOKEN_REUSE_DETECTED",
@@ -696,6 +713,8 @@ class IdentityService:
         target_session_id: UUID,
         reason: str = "user_revoked",
         now: datetime | None = None,
+        token_jti: str | None = None,
+        token_exp: int | None = None,
     ) -> None:
         current = now or datetime.now(UTC)
         session = self._db.scalar(select(UserSession).where(UserSession.id == target_session_id))
@@ -709,6 +728,15 @@ class IdentityService:
             session.revoked_at = current
             session.revoke_reason = reason
             self._db.commit()
+        if self._token_blacklist is not None:
+            ttl = self._settings.access_token_ttl_minutes * 60
+            self._token_blacklist.blacklist_session(session_id=target_session_id, ttl_seconds=ttl)
+            if token_jti:
+                self._token_blacklist.blacklist_token(
+                    jti=token_jti,
+                    expires_at_ts=token_exp,
+                    ttl_seconds=ttl,
+                )
 
     def revoke_all_sessions(
         self,
@@ -718,12 +746,24 @@ class IdentityService:
         now: datetime | None = None,
     ) -> int:
         current = now or datetime.now(UTC)
+        active_ids = list(
+            self._db.scalars(
+                select(UserSession.id).where(
+                    UserSession.user_id == user_id,
+                    UserSession.revoked_at.is_(None),
+                )
+            ).all()
+        )
         result = self._db.execute(
             update(UserSession)
             .where(UserSession.user_id == user_id, UserSession.revoked_at.is_(None))
             .values(revoked_at=current, revoke_reason=reason)
         )
         self._db.commit()
+        if self._token_blacklist is not None:
+            ttl = self._settings.access_token_ttl_minutes * 60
+            for sid in active_ids:
+                self._token_blacklist.blacklist_session(session_id=sid, ttl_seconds=ttl)
         return int(getattr(result, "rowcount", 0) or 0)
 
     def enroll_mfa(self, *, user_id: UUID, now: datetime | None = None) -> MfaEnrollResponse:

@@ -8,12 +8,15 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 
+from app.core.config import get_settings
+from app.modules.shops.media import SignatureMalwareScanner, validate_and_sanitize_media
 from app.modules.style_assistant.catalogue import STYLE_CATALOGUE, STYLE_PRIVACY_NOTICE
 from app.modules.style_assistant.schemas import (
     StyleCatalogueItem,
     StyleCatalogueResponse,
     StyleFeedbackRequest,
     StyleFeedbackResponse,
+    StylePhotoAnalysisResponse,
     StyleQualityMetricsResponse,
     StyleRecommendationItem,
     StyleRecommendationRequest,
@@ -135,6 +138,38 @@ class StyleAssistantService:
             input_mode=payload.input_mode,
             helpful=record.helpful,
             recorded_at=record.recorded_at,
+        )
+
+    def analyze_photo_stateless(
+        self,
+        *,
+        image_bytes: bytes,
+        declared_mime_type: str,
+        hair_texture: str | None = None,
+    ) -> StylePhotoAnalysisResponse:
+        """Validate magic bytes/size/malware, strip EXIF, recommend, and discard bytes."""
+        settings = get_settings()
+        sanitized, verified_mime, _ext = validate_and_sanitize_media(
+            data=image_bytes,
+            declared_mime_type=declared_mime_type,
+            media_type="gallery",
+            max_image_bytes=settings.media_max_image_bytes,
+            max_doc_bytes=settings.media_max_doc_bytes,
+            scanner=SignatureMalwareScanner(),
+        )
+        sanitized_len = len(sanitized)
+        # Explicitly discard image bytes immediately after stateless validation/stripping.
+        del sanitized
+
+        req = StyleRecommendationRequest(limit=3)
+        recommendations = self.recommend_manual(req)
+        return StylePhotoAnalysisResponse(
+            verified_mime_type=verified_mime,
+            exif_stripped=True,
+            photo_stored=False,
+            server_photo_retention_seconds=0,
+            sanitized_byte_size=sanitized_len,
+            recommendations=recommendations,
         )
 
     def get_quality_metrics(self) -> StyleQualityMetricsResponse:

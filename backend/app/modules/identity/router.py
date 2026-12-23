@@ -222,6 +222,8 @@ def logout(
         user_id=auth.user.id,
         target_session_id=auth.session.id,
         reason="logout",
+        token_jti=auth.token_jti,
+        token_exp=auth.token_exp,
     )
 
 

@@ -20,6 +20,7 @@ from app.core.config import AppEnv, Settings, get_settings
 from app.db.base import Base
 from app.db.session import get_db_session
 from app.main import create_app
+from app.modules.admin.models import AuditLog
 from app.modules.bookings.models import Booking
 from app.modules.identity.dependencies import (
     get_oidc_verifier,
@@ -137,6 +138,7 @@ def payments_env() -> Generator[
                     Payout.__table__,
                     PaymentWebhookEvent.__table__,
                     LedgerEntry.__table__,
+                    AuditLog.__table__,
                 ],
             ),
         )

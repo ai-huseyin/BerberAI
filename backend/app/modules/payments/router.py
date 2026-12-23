@@ -218,6 +218,7 @@ def upsert_psp_onboarding(
         masked_iban_last4=payload.masked_iban_last4,
         consent_purpose=payload.consent_purpose,
         retention_until=payload.retention_until,
+        mfa_verified_at=auth.mfa_verified_at,
     )
 
 

@@ -41,9 +41,9 @@ class Settings(BaseSettings):
     media_signing_secret: str = Field(default="dev-only-media-signing-secret")
     access_token_ttl_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_ttl_days: int = Field(default=30, ge=1, le=90)
-    otp_ttl_seconds: int = Field(default=300, ge=60, le=900)
+    otp_ttl_seconds: int = Field(default=180, ge=60, le=900)
     otp_resend_cooldown_seconds: int = Field(default=60, ge=10, le=300)
-    otp_max_attempts: int = Field(default=5, ge=1, le=10)
+    otp_max_attempts: int = Field(default=3, ge=1, le=10)
     step_up_ttl_seconds: int = Field(default=600, ge=60, le=1800)
     admin_session_max_age_seconds: int = Field(default=3600, ge=300, le=14400)
     export_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=3600)
@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     sms_abuse_threshold_per_hour: int = Field(default=100, ge=1)
     api_rate_limit_enabled: bool = Field(default=True)
     api_rate_limit_per_minute: int = Field(default=600, ge=10, le=10000)
+    rate_limit_ban_threshold: int = Field(default=5, ge=2, le=50)
+    rate_limit_ban_seconds: int = Field(default=300, ge=30, le=3600)
+    cors_allowed_origins: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://localhost:8080"]
+    )
+    data_encryption_key: str = Field(default="dev-only-aes256-encryption-key-32b")
     media_max_image_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
     media_max_doc_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
     media_signed_url_ttl_seconds: int = Field(default=900, ge=60, le=86400)
@@ -95,6 +101,19 @@ class Settings(BaseSettings):
                     raise ValueError(
                         f"{secret_name} must be a strong non-placeholder secret in {self.app_env}"
                     )
+            if self.app_env == AppEnv.PRODUCTION and (
+                self.data_encryption_key.startswith(_INSECURE_SECRET_PREFIXES)
+                or len(self.data_encryption_key) < 32
+            ):
+                raise ValueError(
+                    "data_encryption_key must be a strong non-placeholder secret in production"
+                )
+            if "*" in self.cors_allowed_origins or any(
+                origin.strip() == "*" for origin in self.cors_allowed_origins
+            ):
+                raise ValueError(
+                    f"cors_allowed_origins must not contain wildcard '*' in {self.app_env}"
+                )
         if self.payments_live_enabled:
             if self.app_env != AppEnv.PRODUCTION:
                 raise ValueError("payments_live_enabled can only be true in production")

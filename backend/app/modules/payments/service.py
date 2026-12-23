@@ -475,7 +475,9 @@ class PaymentService:
         return payment
 
     def verify_digital_payment(self, *, actor: User, payment_id: UUID) -> Payment:
-        payment = self.db.get(Payment, payment_id)
+        payment = self.db.scalar(
+            select(Payment).where(Payment.id == payment_id).with_for_update()
+        )
         if payment is None:
             raise AppAPIError(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -762,7 +764,9 @@ class PaymentService:
         if existing is not None:
             return existing
 
-        payment = self.db.get(Payment, payment_id)
+        payment = self.db.scalar(
+            select(Payment).where(Payment.id == payment_id).with_for_update()
+        )
         if payment is None:
             raise AppAPIError(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -1009,23 +1013,60 @@ class PaymentService:
         masked_iban_last4: str | None,
         consent_purpose: str | None,
         retention_until: datetime | None,
+        mfa_verified_at: datetime | None = None,
     ) -> ShopPspOnboarding:
+        from uuid import uuid4
+
+        from app.modules.admin.models import AuditLog
+
         self._get_shop_or_404(shop_id)
         self._require_shop_role(
             user_id=actor.id, shop_id=shop_id, allowed_roles={"owner", "manager"}
         )
 
         if staff_profile_id is None:
-            stmt = select(ShopPspOnboarding).where(
-                ShopPspOnboarding.shop_id == shop_id,
-                ShopPspOnboarding.staff_profile_id.is_(None),
+            stmt = (
+                select(ShopPspOnboarding)
+                .where(
+                    ShopPspOnboarding.shop_id == shop_id,
+                    ShopPspOnboarding.staff_profile_id.is_(None),
+                )
+                .with_for_update()
             )
         else:
-            stmt = select(ShopPspOnboarding).where(
-                ShopPspOnboarding.shop_id == shop_id,
-                ShopPspOnboarding.staff_profile_id == staff_profile_id,
+            stmt = (
+                select(ShopPspOnboarding)
+                .where(
+                    ShopPspOnboarding.shop_id == shop_id,
+                    ShopPspOnboarding.staff_profile_id == staff_profile_id,
+                )
+                .with_for_update()
             )
         onboarding = self.db.scalar(stmt)
+        is_iban_change = (
+            onboarding is not None
+            and onboarding.masked_iban_last4 is not None
+            and masked_iban_last4 != onboarding.masked_iban_last4
+        )
+        if is_iban_change:
+            now = datetime.now(UTC)
+            verified_at = (
+                mfa_verified_at.replace(tzinfo=UTC)
+                if mfa_verified_at and mfa_verified_at.tzinfo is None
+                else mfa_verified_at
+            )
+            if verified_at is None or (now - verified_at) > timedelta(
+                seconds=self.settings.step_up_ttl_seconds
+            ):
+                raise AppAPIError(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    code="STEP_UP_REQUIRED",
+                    message=(
+                        "IBAN/payout account modification requires recent "
+                        "MFA or OTP step-up verification."
+                    ),
+                )
+
         if onboarding is None:
             onboarding = ShopPspOnboarding(
                 shop_id=shop_id,
@@ -1038,6 +1079,7 @@ class PaymentService:
                 retention_until=retention_until,
             )
             self.db.add(onboarding)
+            self.db.flush()
         else:
             onboarding.psp_provider = psp_provider
             onboarding.psp_submerchant_id = psp_submerchant_id
@@ -1045,6 +1087,18 @@ class PaymentService:
             onboarding.masked_iban_last4 = masked_iban_last4
             onboarding.consent_purpose = consent_purpose
             onboarding.retention_until = retention_until
+
+        self.db.add(
+            AuditLog(
+                actor_user_id=actor.id,
+                shop_id=shop_id,
+                action="psp_iban_updated" if is_iban_change else "psp_onboarding_upserted",
+                entity_type="shop_psp_onboarding",
+                entity_id=str(onboarding.id),
+                correlation_id=str(uuid4()),
+                reason=f"iban_last4={masked_iban_last4 or 'none'}",
+            )
+        )
 
         self.db.commit()
         self.db.refresh(onboarding)
