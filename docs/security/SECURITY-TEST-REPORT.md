@@ -8,9 +8,9 @@
 | Kontrol | Araç / Komut | Sonuç | Notlar |
 |---|---|---|---|
 | **SAST (Backend)** | `ruff check .` (`S` bandit kuralları dahil) | **PASS** | `All checks passed!` |
-| **Type Safety (Backend)** | `mypy` (Faz 15 değişen/yeni 7 dosya) | **PASS** | `Success: no issues found in 7 source files` (Not: mevcut `tests/test_notifications_waitlist.py` içinde 2 ön-mevcut mypy hatası var) |
-| **SCA (Backend)** | `pip-audit` | **PASS (Uygulama)** | Uygulama bağımlılıklarında 0 zafiyet; yalnızca yerel venv `pip 24.3.1` aracında 12 uyarı (fix: `pip>=26.2`) |
-| **SCA (Admin)** | `npm audit --audit-level=high` | **FAIL / BULGU** | `next@15.5.0`, `postcss`, `sharp` üzerinde 3 adet Critical/High danışma kaydı (`FINDING-001`) |
+| **Type Safety (Backend)** | `mypy app scripts tests` | **PASS** | `Success: no issues found in 122 source files` (`FINDING-004` kapatıldı) |
+| **SCA (Backend)** | `pip-audit` | **PASS** | `pip 26.3.1` ile **No known vulnerabilities found** (`FINDING-002` kapatıldı) |
+| **SCA (Admin)** | `npm audit --audit-level=high` | **MITIGATED (1 High Transitive)** | `next@15.5.31` ve `sharp` güncellendi; Next.js kritik RCE/DoS ve `sharp` bulguları kapandı, yalnızca Next 15 içindeki geçişli `postcss` kaldı (`FINDING-001`) |
 | **Secret Scan** | `.gitleaks.toml` + `git status` / `PiiRedactingFilter` | **PASS (Kod)** | Kaynak kodda gerçek secret/PII yok; CI'da `gitleaks/gitleaks-action@v2` tanımlı |
 | **DAST / Harici Pentest** | Bağımsız yetkili pentest & canlı staging DAST | **NOT VERIFIED** | Staging canlı ortamı ve harici pentest Faz 16 öncesi zorunlu kapıdır |
 
@@ -28,7 +28,7 @@
 
 | ID | Önem | Başlık | Etkilenen Bileşen | Sahip | Son Tarih | Durum | Kanıt / Aksiyon |
 |---|---|---|---|---|---|---|---|
-| **FINDING-001** | **Critical / High** | `next@15.5.0` (ve geçişli `postcss`, `sharp`) güvenlik danışma kayıtları | `admin/package.json` | Platform / Frontend Owner | Faz 16 Beta öncesi | **OPEN** | `npm audit --audit-level=high` çıktısı; `next>=15.5.31` (veya `16.x`) yükseltmesi ve regresyon testi gerekli |
-| **FINDING-002** | **Medium** | Yerel `.venv` içinde `pip 24.3.1` zafiyet uyarıları | CI / Build env (`pip`) | DevOps Owner | Faz 16 öncesi | **OPEN** | `pip-audit` çıktısı; CI `python -m pip install --upgrade pip` zaten mevcut, yerel `.venv` güncellenmeli |
+| **FINDING-001** | **High (Transitive)** | `next@15.5.31` içindeki geçişli `postcss` danışma kaydı (`next@15.5.0` ve `sharp` kapatıldı) | `admin/package.json` | Platform / Frontend Owner | Next 16 geçişi | **MITIGATED** | `next@15.5.31` + `npm audit fix` + `lint/typecheck/build` PASS; `postcss` yalnızca `next@16.x` major geçişiyle kapanır |
+| **FINDING-002** | **Medium** | Yerel `.venv` içinde `pip 24.3.1` zafiyet uyarıları | CI / Build env (`pip`) | DevOps Owner | Faz 16 öncesi | **CLOSED** | `pip 26.3.1` yükseltildi; `pip-audit` -> `No known vulnerabilities found` |
 | **FINDING-003** | **Medium** | Bağımsız penetrasyon testi ve canlı staging DAST henüz çalıştırılmadı | Tüm API & Mobil | Security Lead | Production öncesi | **OPEN (NOT VERIFIED)** | Staging kurulumu sonrası OWASP ZAP / yetkili pentest raporu eklenecek |
-| **FINDING-004** | **Low** | `tests/test_notifications_waitlist.py` içinde 2 adet pre-existing `mypy` hatası | `backend/tests/test_notifications_waitlist.py` | Backend Owner | Faz 16 öncesi | **OPEN** | `mypy app scripts tests` çıktısı (satır 143, 176) |
+| **FINDING-004** | **Low** | `tests/test_notifications_waitlist.py` içinde 2 adet pre-existing `mypy` hatası | `backend/tests/test_notifications_waitlist.py` | Backend Owner | Faz 16 öncesi | **CLOSED** | `mypy app scripts tests` -> `Success: no issues found in 122 source files` |
