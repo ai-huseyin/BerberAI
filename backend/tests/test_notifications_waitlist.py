@@ -140,7 +140,7 @@ def phase09_env() -> Generator[
 
     with engine.begin() as conn:
         for table in IDENTITY_TEST_TABLES:
-            table.create(bind=conn, checkfirst=True)
+            table.create(bind=conn, checkfirst=True)  # type: ignore[attr-defined]
         conn.execute(
             text(
                 "CREATE TABLE IF NOT EXISTS shops ("
@@ -173,7 +173,7 @@ def phase09_env() -> Generator[
         )
         for table in PHASE09_TEST_TABLES:
             if table not in IDENTITY_TEST_TABLES:
-                table.create(bind=conn, checkfirst=True)
+                table.create(bind=conn, checkfirst=True)  # type: ignore[attr-defined]
 
     session_factory = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     sms_sender = InMemorySmsSender()

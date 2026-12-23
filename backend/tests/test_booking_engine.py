@@ -7,11 +7,12 @@ import secrets
 import tempfile
 from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, cast
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -306,6 +307,14 @@ def _seed_shop_staff_service(
     }
 
 
+_TARGET_DAY = datetime.now(UTC).date() + timedelta(days=7)
+_TARGET_DAY_STR = _TARGET_DAY.isoformat()
+
+
+def _utc_iso(hour: int, minute: int = 0) -> str:
+    return f"{_TARGET_DAY_STR}T{hour:02d}:{minute:02d}:00Z"
+
+
 def test_availability_half_open_intervals_breaks_time_off_and_long_service() -> None:
     harness = _Phase06Harness()
     seed = _seed_shop_staff_service(
@@ -320,7 +329,7 @@ def test_availability_half_open_intervals_breaks_time_off_and_long_service() -> 
     service_id = cast(UUID, seed["service_id"])
     customer_token = cast(str, seed["customer_token"])
 
-    target_day = date(2026, 12, 22)
+    target_day = _TARGET_DAY
     with harness.session_factory() as db:
         # Recurring lunch break 11:00 - 11:30 local (08:00 - 08:30 UTC in Europe/Istanbul)
         db.add(
@@ -338,8 +347,12 @@ def test_availability_half_open_intervals_breaks_time_off_and_long_service() -> 
             TimeOff(
                 shop_id=shop_id,
                 staff_profile_id=staff_id,
-                start_at=datetime(2026, 12, 22, 9, 0, tzinfo=UTC),
-                end_at=datetime(2026, 12, 22, 10, 0, tzinfo=UTC),
+                start_at=datetime(
+                    _TARGET_DAY.year, _TARGET_DAY.month, _TARGET_DAY.day, 9, 0, tzinfo=UTC
+                ),
+                end_at=datetime(
+                    _TARGET_DAY.year, _TARGET_DAY.month, _TARGET_DAY.day, 10, 0, tzinfo=UTC
+                ),
                 reason="Doctor",
                 status="approved",
                 created_by=cast(UUID, seed["owner_id"]),
@@ -376,7 +389,7 @@ def test_availability_half_open_intervals_breaks_time_off_and_long_service() -> 
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-22T06:00:00Z",
+            "start_at": _utc_iso(6, 0),
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "slot-1"},
     )
@@ -385,16 +398,16 @@ def test_availability_half_open_intervals_breaks_time_off_and_long_service() -> 
     # Check slots: 09:00 is taken, 09:30 (06:30 UTC) MUST be available under [start, end)
     res_slots = harness.client.get(
         f"/api/v1/shops/{shop_id}/availability/slots",
-        params={"date": "2026-12-22", "service_ids": [str(service_id)], "slot_step_minutes": 30},
+        params={"date": _TARGET_DAY_STR, "service_ids": [str(service_id)], "slot_step_minutes": 30},
     )
     assert res_slots.status_code == 200
     starts = [s["start_at_utc"] for s in res_slots.json()["slots"]]
-    assert "2026-12-22T06:00:00Z" not in starts
-    assert "2026-12-22T06:30:00Z" in starts
+    assert _utc_iso(6, 0) not in starts
+    assert _utc_iso(6, 30) in starts
     # Break (08:00-08:30 UTC) and time-off (09:00-10:00 UTC) must be excluded
-    assert "2026-12-22T08:00:00Z" not in starts
-    assert "2026-12-22T08:30:00Z" in starts
-    assert "2026-12-22T09:00:00Z" not in starts
+    assert _utc_iso(8, 0) not in starts
+    assert _utc_iso(8, 30) in starts
+    assert _utc_iso(9, 0) not in starts
 
     # Booking right at end_at (09:30 local / 06:30 UTC) must succeed
     res_adj = harness.client.post(
@@ -403,7 +416,7 @@ def test_availability_half_open_intervals_breaks_time_off_and_long_service() -> 
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-22T06:30:00Z",
+            "start_at": _utc_iso(6, 30),
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "slot-2"},
     )
@@ -412,7 +425,11 @@ def test_availability_half_open_intervals_breaks_time_off_and_long_service() -> 
     # Long 90-min service cannot fit in remaining 10:00-11:00 (60 min) or 11:30-12:00 (30 min)
     res_long = harness.client.get(
         f"/api/v1/shops/{shop_id}/availability/slots",
-        params={"date": "2026-12-22", "service_ids": [str(long_svc_id)], "slot_step_minutes": 30},
+        params={
+            "date": _TARGET_DAY_STR,
+            "service_ids": [str(long_svc_id)],
+            "slot_step_minutes": 30,
+        },
     )
     assert res_long.status_code == 200
     assert res_long.json()["slots"] == []
@@ -435,7 +452,7 @@ def test_server_recomputes_price_duration_snapshots_and_idempotency() -> None:
         "shop_id": str(shop_id),
         "staff_profile_id": str(staff_id),
         "service_ids": [str(service_id)],
-        "start_at": "2026-12-22T07:00:00Z",
+        "start_at": _utc_iso(7, 0),
         "hair_model": {
             "style_name": "Low Fade",
             "reference_code": "HM-12",
@@ -456,7 +473,7 @@ def test_server_recomputes_price_duration_snapshots_and_idempotency() -> None:
     assert b1["subtotal"]["amount"] == "320.00"
     assert b1["total_service_minutes"] == 45
     assert b1["buffer_minutes"] == 15
-    assert b1["blocked_end_at"] == "2026-12-22T08:00:00Z"
+    assert b1["blocked_end_at"] == _utc_iso(8, 0)
     assert b1["staff_display_name_snapshot"] == "Usta Ahmet"
     assert b1["hair_model_snapshot"]["style_name"] == "Low Fade"
     assert b1["cancellation_policy_snapshot"]["free_cancel_before_minutes"] == 120
@@ -475,7 +492,7 @@ def test_server_recomputes_price_duration_snapshots_and_idempotency() -> None:
     # Same key with different start_at -> 409 IDEMPOTENCY_KEY_REUSE_MISMATCH
     res3 = harness.client.post(
         "/api/v1/bookings",
-        json={**payload, "start_at": "2026-12-22T09:00:00Z"},
+        json={**payload, "start_at": _utc_iso(9, 0)},
         headers={**_auth_header(customer_token), "Idempotency-Key": "idem-abc-1"},
     )
     assert res3.status_code == 409
@@ -499,7 +516,7 @@ def test_pending_hold_expiry_releases_slot_and_state_machine_enforced() -> None:
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-22T07:00:00Z",
+            "start_at": _utc_iso(7, 0),
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "hold-1"},
     )
@@ -515,7 +532,7 @@ def test_pending_hold_expiry_releases_slot_and_state_machine_enforced() -> None:
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-22T07:00:00Z",
+            "start_at": _utc_iso(7, 0),
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "hold-2"},
     )
@@ -553,7 +570,7 @@ def test_pending_hold_expiry_releases_slot_and_state_machine_enforced() -> None:
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-22T07:00:00Z",
+            "start_at": _utc_iso(7, 0),
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "hold-3"},
     )
@@ -600,7 +617,7 @@ def test_customer_and_shop_views_cancel_reject_and_no_show() -> None:
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-22T07:00:00Z",
+            "start_at": _utc_iso(7, 0),
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "view-1"},
     ).json()
@@ -610,7 +627,7 @@ def test_customer_and_shop_views_cancel_reject_and_no_show() -> None:
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-22T08:00:00Z",
+            "start_at": _utc_iso(8, 0),
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "view-2"},
     ).json()
@@ -676,22 +693,32 @@ def test_midnight_crossing_and_different_timezone_booking() -> None:
     service_id = cast(UUID, seed["service_id"])
     customer_token = cast(str, seed["customer_token"])
 
-    # In Dec, America/New_York is UTC-5. 23:30 local on 2026-12-22 == 2026-12-23T04:30:00Z
+    ny_local = datetime(
+        _TARGET_DAY.year,
+        _TARGET_DAY.month,
+        _TARGET_DAY.day,
+        23,
+        30,
+        tzinfo=ZoneInfo("America/New_York"),
+    )
+    ny_start_utc = ny_local.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ny_end_utc = (ny_local + timedelta(minutes=60)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
     res = harness.client.post(
         "/api/v1/bookings",
         json={
             "shop_id": str(shop_id),
             "staff_profile_id": str(staff_id),
             "service_ids": [str(service_id)],
-            "start_at": "2026-12-23T04:30:00Z",
+            "start_at": ny_start_utc,
         },
         headers={**_auth_header(customer_token), "Idempotency-Key": "midnight-ny-1"},
     )
     assert res.status_code == 201
     body = res.json()
     assert body["shop_timezone"] == "America/New_York"
-    assert body["start_at"] == "2026-12-23T04:30:00Z"
-    assert body["end_at"] == "2026-12-23T05:30:00Z"
+    assert body["start_at"] == ny_start_utc
+    assert body["end_at"] == ny_end_utc
 
 
 def test_concurrent_booking_race_allows_only_one_winner() -> None:
@@ -706,7 +733,9 @@ def test_concurrent_booking_race_allows_only_one_winner() -> None:
             c1_id = cast(UUID, seed["customer_id"])
             c2_id, _ = _register_phone_user(harness.client, harness.sms_sender, "+905550009999")
 
-            start_utc = datetime(2026, 12, 22, 8, 0, tzinfo=UTC)
+            start_utc = datetime(
+                _TARGET_DAY.year, _TARGET_DAY.month, _TARGET_DAY.day, 8, 0, tzinfo=UTC
+            )
 
             def _attempt(actor_id: UUID, idem_key: str) -> int:
                 with harness.session_factory() as db:
