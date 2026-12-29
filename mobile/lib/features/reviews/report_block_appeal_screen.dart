@@ -124,7 +124,7 @@ class _ReportBlockAppealScreenState extends State<ReportBlockAppealScreen> {
           Text('Yorumu Şikâyet Et', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: AppSpacing.xs),
           DropdownButtonFormField<String>(
-            initialValue: _reportReason,
+            value: _reportReason,
             items: const [
               DropdownMenuItem(value: 'profanity', child: Text('Küfür / Argo')),
               DropdownMenuItem(value: 'harassment', child: Text('Taciz / Hakaret')),

@@ -83,7 +83,7 @@ class ArTryOnRepository {
     }
 
     try {
-      final res = await _apiClient.get('/api/v1/ar-try-on/assets');
+      final res = await _apiClient.getJson('/api/v1/ar-try-on/assets');
       final rawAssets = (res['assets'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(ArHairAsset.fromJson)
@@ -117,7 +117,7 @@ class ArTryOnRepository {
   }) async {
     if (_apiClient == null) return;
     try {
-      await _apiClient.post(
+      await _apiClient.postJson(
         '/api/v1/ar-try-on/telemetry',
         body: {
           'style_code': styleCode,

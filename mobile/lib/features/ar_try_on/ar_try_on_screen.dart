@@ -76,7 +76,7 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
     bool granted = true;
     if (gateway != null) {
       final status = await gateway.request(PermissionType.camera);
-      granted = status == PermissionStatus.granted;
+      granted = status == PermissionOutcome.granted;
     }
 
     SyntheticArFrame? frame;

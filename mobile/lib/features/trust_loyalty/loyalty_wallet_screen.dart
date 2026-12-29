@@ -56,8 +56,10 @@ class _LoyaltyWalletScreenState extends State<LoyaltyWalletScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${widget.shopName} • Sadakat Puanlarım')),
       body: AsyncStateView(
-        isLoading: _loading,
-        error: _error,
+        state: _loading
+            ? AsyncViewState.loading
+            : (_error != null ? AsyncViewState.error : AsyncViewState.ready),
+        message: _error?.toString(),
         onRetry: _load,
         child: _summary == null
             ? const SizedBox.shrink()

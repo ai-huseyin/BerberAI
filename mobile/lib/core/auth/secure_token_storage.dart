@@ -1,5 +1,9 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+export 'package:barber_platform_mobile/core/auth/token_storage_stub.dart'
+    if (dart.library.io) 'package:barber_platform_mobile/core/auth/token_storage_io.dart'
+    if (dart.library.html) 'package:barber_platform_mobile/core/auth/token_storage_web.dart';
+
 /// Immutable pair of authentication tokens persisted on-device.
 class AuthTokenPair {
   const AuthTokenPair({

@@ -28,13 +28,14 @@ class _FakeStorage implements SecureTokenStorage {
   Future<void> clearTokens() async {}
 
   @override
-  Future<StoredTokens?> readTokens() async => const StoredTokens(
+  Future<AuthTokenPair?> readTokens() async => const AuthTokenPair(
         accessToken: 'test-token',
         refreshToken: 'test-refresh',
+        sessionId: 'test-session',
       );
 
   @override
-  Future<void> saveTokens(StoredTokens tokens) async {}
+  Future<void> saveTokens(AuthTokenPair tokens) async {}
 }
 
 void main() {

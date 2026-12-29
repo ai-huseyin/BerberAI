@@ -26,7 +26,7 @@ void main() {
     'API_BASE_URL',
     defaultValue: 'http://localhost:8000',
   );
-  final tokenStorage = KeychainKeystoreTokenStorage();
+  final tokenStorage = createPlatformTokenStorage();
   final apiClient = ApiClient(
     baseUrl: apiBaseUrl,
     tokenStorage: tokenStorage,
@@ -81,7 +81,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
   @override
   void initState() {
     super.initState();
-    final storage = KeychainKeystoreTokenStorage();
+    final storage = createPlatformTokenStorage();
     _apiClient = widget.apiClient ??
         ApiClient(baseUrl: 'http://localhost:8000', tokenStorage: storage);
     _authRepository =
@@ -178,11 +178,14 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
     final isShopMode = activeContext.mode == ActiveRoleMode.shopMember &&
         activeContext.membership != null;
 
+    final isDemo = widget.sessionController.isDemoSession;
+
     final pages = isShopMode
         ? <Widget>[
             BarberCalendarScreen(
               membership: activeContext.membership!,
               repository: widget.barberRepository,
+              isDemoMode: isDemo,
             ),
             BarberManagementHubScreen(
               membership: activeContext.membership!,
@@ -195,7 +198,13 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         : <Widget>[
             ShopDiscoveryScreen(
               repository: widget.customerRepository,
+              isDemoMode: isDemo,
+              onOpenStyleAssistant: () => setState(() => _tabIndex = 1),
               onSelectShop: (shop) {
+                if (isDemo) {
+                  _showDemoShopSheet(context, shop);
+                  return;
+                }
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => ShopDetailBookingScreen(
@@ -248,43 +257,120 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
     final safeIndex = _tabIndex.clamp(0, pages.length - 1);
 
     return Scaffold(
-      body: pages[safeIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: safeIndex,
-        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-        destinations: isShopMode
-            ? const [
-                NavigationDestination(
-                  icon: Icon(Icons.calendar_today_outlined),
-                  label: 'Takvim',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.storefront_outlined),
-                  label: 'Yönetim',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.swap_horiz),
-                  label: 'Profil / Rol',
-                ),
-              ]
-            : const [
-                NavigationDestination(
-                  icon: Icon(Icons.explore_outlined),
-                  label: 'Keşfet',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.face_retouching_natural),
-                  label: 'Stil Asistanı',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.event_note_outlined),
-                  label: 'Randevularım',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  label: 'Profil / Rol',
-                ),
-              ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: pages[safeIndex],
+        ),
+      ),
+      bottomNavigationBar: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: NavigationBar(
+            selectedIndex: safeIndex,
+            onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+            destinations: isShopMode
+                ? const [
+                    NavigationDestination(
+                      icon: Icon(Icons.calendar_today_outlined),
+                      selectedIcon: Icon(Icons.calendar_today),
+                      label: 'Takvim',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.storefront_outlined),
+                      selectedIcon: Icon(Icons.storefront),
+                      label: 'Yönetim',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.swap_horiz),
+                      label: 'Profil / Rol',
+                    ),
+                  ]
+                : const [
+                    NavigationDestination(
+                      icon: Icon(Icons.explore_outlined),
+                      selectedIcon: Icon(Icons.explore),
+                      label: 'Keşfet',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.auto_awesome_outlined),
+                      selectedIcon: Icon(Icons.auto_awesome),
+                      label: 'Stil Asistanı',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.event_note_outlined),
+                      selectedIcon: Icon(Icons.event_note),
+                      label: 'Randevularım',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.person_outline),
+                      selectedIcon: Icon(Icons.person),
+                      label: 'Profil / Rol',
+                    ),
+                  ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showDemoShopSheet(BuildContext context, dynamic shop) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.darkSurface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              shop.name as String,
+              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              '${shop.district}, ${shop.city} • Demo Önizleme',
+              style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                    color: AppColors.darkTextSecondary,
+                  ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.content_cut, color: AppColors.primaryOnDark),
+              title: Text('Saç Kesimi & Fön'),
+              subtitle: Text('40 dk'),
+              trailing: Text('₺450', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.face_retouching_natural, color: AppColors.primaryOnDark),
+              title: Text('Sakal Tasarımı & Sıcak Havlu'),
+              subtitle: Text('25 dk'),
+              trailing: Text('₺300', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${shop.name} için demo randevu talebi oluşturuldu.'),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('Demo Randevu Al (14:45)'),
+            ),
+          ],
+        ),
       ),
     );
   }

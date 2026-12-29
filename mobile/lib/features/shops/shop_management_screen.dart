@@ -93,7 +93,7 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
             ),
           const SizedBox(height: 12),
           DropdownButtonFormField<LocationSource>(
-            initialValue: _locationSource,
+            value: _locationSource,
             decoration: const InputDecoration(labelText: 'Location Source'),
             items: const [
               DropdownMenuItem(value: LocationSource.gps, child: Text('GPS')),
@@ -138,7 +138,7 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
           const Divider(height: 32),
           const Text('Staff Invitation (Single-Use & Time-Limited)'),
           DropdownButtonFormField<String>(
-            initialValue: _selectedInviteRole,
+            value: _selectedInviteRole,
             decoration: const InputDecoration(labelText: 'Invite Role'),
             items: const [
               DropdownMenuItem(value: 'staff', child: Text('Barber / Staff')),

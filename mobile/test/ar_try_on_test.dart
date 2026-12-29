@@ -10,14 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakePermissionGateway implements PermissionGateway {
   _FakePermissionGateway(this.status);
 
-  final PermissionStatus status;
+  final PermissionOutcome status;
   int requestCount = 0;
 
   @override
-  Future<PermissionStatus> check(PermissionType type) async => status;
-
-  @override
-  Future<PermissionStatus> request(PermissionType type) async {
+  Future<PermissionOutcome> request(PermissionType type) async {
     requestCount++;
     return status;
   }
@@ -181,7 +178,7 @@ void main() {
 
   group('ArTryOnScreen', () {
     testWidgets('requires explicit consent before requesting camera permission', (tester) async {
-      final gateway = _FakePermissionGateway(PermissionStatus.granted);
+      final gateway = _FakePermissionGateway(PermissionOutcome.granted);
       await tester.pumpWidget(
         MaterialApp(
           home: ArTryOnScreen(
@@ -210,7 +207,7 @@ void main() {
     });
 
     testWidgets('falls back to static 2D on permission denial and shows explicit save confirmation', (tester) async {
-      final gateway = _FakePermissionGateway(PermissionStatus.denied);
+      final gateway = _FakePermissionGateway(PermissionOutcome.denied);
       HairModelBookingDraft? transferred;
 
       await tester.pumpWidget(

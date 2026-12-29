@@ -295,7 +295,7 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
                   const SizedBox(height: AppSpacing.sm),
                   DropdownButtonFormField<String?>(
                     key: const Key('staff-dropdown'),
-                    initialValue: _selectedStaffId,
+                    value: _selectedStaffId,
                     decoration: const InputDecoration(labelText: 'Usta'),
                     items: [
                       const DropdownMenuItem<String?>(

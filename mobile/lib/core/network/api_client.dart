@@ -1,8 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:barber_platform_mobile/core/auth/secure_token_storage.dart';
+import 'package:barber_platform_mobile/core/network/http_transport_stub.dart'
+    if (dart.library.io) 'package:barber_platform_mobile/core/network/http_transport_io.dart'
+    if (dart.library.html) 'package:barber_platform_mobile/core/network/http_transport_web.dart';
 import 'package:barber_platform_mobile/core/network/safe_logger.dart';
+
+export 'package:barber_platform_mobile/core/network/http_transport_stub.dart'
+    if (dart.library.io) 'package:barber_platform_mobile/core/network/http_transport_io.dart'
+    if (dart.library.html) 'package:barber_platform_mobile/core/network/http_transport_web.dart';
 
 enum ApiErrorKind {
   validation,
@@ -57,55 +63,6 @@ abstract interface class ApiTransport {
   });
 }
 
-/// Default `dart:io` HTTP transport with TLS support, optional SSL pinning, and timeout handling.
-class DartHttpTransport implements ApiTransport {
-  DartHttpTransport({
-    HttpClient? client,
-    List<int>? pinnedCertificatePemBytes,
-  }) : _client = client ?? _buildClient(pinnedCertificatePemBytes);
-
-  final HttpClient _client;
-
-  static HttpClient _buildClient(List<int>? pinnedCertificatePemBytes) {
-    if (pinnedCertificatePemBytes != null && pinnedCertificatePemBytes.isNotEmpty) {
-      final context = SecurityContext(withTrustedRoots: false);
-      context.setTrustedCertificatesBytes(pinnedCertificatePemBytes);
-      final pinnedClient = HttpClient(context: context);
-      pinnedClient.badCertificateCallback = (cert, host, port) => false;
-      return pinnedClient;
-    }
-    return HttpClient();
-  }
-
-  @override
-  Future<ApiResponse> send({
-    required String method,
-    required Uri uri,
-    required Map<String, String> headers,
-    String? body,
-  }) async {
-    _client.connectionTimeout = const Duration(seconds: 12);
-    final request = await _client.openUrl(method, uri);
-    headers.forEach(request.headers.set);
-    if (body != null) {
-      request.write(body);
-    }
-    final response = await request.close();
-    final responseBody = await response.transform(utf8.decoder).join();
-    final responseHeaders = <String, String>{};
-    response.headers.forEach((name, values) {
-      if (values.isNotEmpty) {
-        responseHeaders[name] = values.join(',');
-      }
-    });
-    return ApiResponse(
-      statusCode: response.statusCode,
-      body: responseBody,
-      headers: responseHeaders,
-    );
-  }
-}
-
 typedef RefreshTokenCallback = Future<AuthTokenPair?> Function(String refreshToken);
 
 /// Central API client for `/api/v1` endpoints.
@@ -121,7 +78,7 @@ class ApiClient {
             ? baseUrl.substring(0, baseUrl.length - 1)
             : baseUrl,
         _tokenStorage = tokenStorage,
-        _transport = transport ?? DartHttpTransport(),
+        _transport = transport ?? createDefaultHttpTransport(),
         _logger = logger ?? SafeLogger(),
         _onRefreshToken = onRefreshToken;
 
@@ -235,17 +192,21 @@ class ApiClient {
         headers: headers,
         body: body == null ? null : jsonEncode(body),
       );
-    } on SocketException {
-      throw const ApiException(
-        kind: ApiErrorKind.offline,
-        message: 'İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.',
-      );
-    } on HandshakeException {
-      throw const ApiException(
-        kind: ApiErrorKind.offline,
-        message: 'Güvenli bağlantı kurulamadı.',
-      );
+    } on ApiException {
+      rethrow;
     } catch (err) {
+      if (isNetworkOfflineError(err)) {
+        throw const ApiException(
+          kind: ApiErrorKind.offline,
+          message: 'İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.',
+        );
+      }
+      if (isTlsHandshakeError(err)) {
+        throw const ApiException(
+          kind: ApiErrorKind.offline,
+          message: 'Güvenli bağlantı kurulamadı.',
+        );
+      }
       _logger.warn('Transport error', context: <String, Object?>{'path': path});
       throw ApiException(
         kind: ApiErrorKind.offline,

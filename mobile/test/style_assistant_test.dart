@@ -225,7 +225,7 @@ void main() {
         });
       }
       if (method == 'GET' && uri.path == '/api/v1/shops/shop-1/services') {
-        return jsonResponseList([
+        return jsonResponse([
           {
             'id': 'svc-1',
             'shop_id': 'shop-1',

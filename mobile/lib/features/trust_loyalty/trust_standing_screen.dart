@@ -91,8 +91,10 @@ class _TrustStandingScreenState extends State<TrustStandingScreen> {
     return Scaffold(
       appBar: AppBar(title: Text('${widget.shopName} • Güven & İptal Kuralları')),
       body: AsyncStateView(
-        isLoading: _loading,
-        error: _error,
+        state: _loading
+            ? AsyncViewState.loading
+            : (_error != null ? AsyncViewState.error : AsyncViewState.ready),
+        message: _error?.toString(),
         onRetry: _load,
         child: _summary == null
             ? const SizedBox.shrink()

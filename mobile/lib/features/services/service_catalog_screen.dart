@@ -94,7 +94,7 @@ class _ServiceCatalogScreenState extends State<ServiceCatalogScreen> {
         children: [
           DropdownButtonFormField<ServiceCategoryOption>(
             key: const Key('service-category-dropdown'),
-            initialValue: _selectedCategory,
+            value: _selectedCategory,
             decoration: const InputDecoration(labelText: 'Kategori'),
             items: ServiceCategoryOption.values
                 .map(

@@ -20,11 +20,13 @@ class SessionController extends ChangeNotifier {
   List<ShopMembershipSummary> _memberships = const [];
   ActiveRoleContext _activeContext = const ActiveRoleContext.customer();
   bool _isBootstrapping = false;
+  bool _isDemoSession = false;
   String? _lastError;
 
   UserProfile? get user => _user;
   bool get isAuthenticated => _user != null;
   bool get isBootstrapping => _isBootstrapping;
+  bool get isDemoSession => _isDemoSession;
   String? get lastError => _lastError;
   List<ShopMembershipSummary> get activeMemberships =>
       _memberships.where((m) => m.isActive).toList();
@@ -99,13 +101,57 @@ class SessionController extends ChangeNotifier {
     return true;
   }
 
+  /// Debug-only quick demo entry as a customer.
+  void enterDemoCustomer() {
+    if (!kDebugMode) return;
+    _isDemoSession = true;
+    _lastError = null;
+    _user = const UserProfile(
+      id: 'demo-customer-1',
+      displayName: 'Emre Yılmaz (Demo)',
+      status: 'active',
+      platformRoles: <String>['customer'],
+      mfaEnabled: false,
+    );
+    _memberships = const <ShopMembershipSummary>[];
+    _activeContext = const ActiveRoleContext.customer();
+    notifyListeners();
+  }
+
+  /// Debug-only quick demo entry as a barber / shop owner.
+  void enterDemoBarber() {
+    if (!kDebugMode) return;
+    const demoMembership = ShopMembershipSummary(
+      membershipId: 'demo-mem-1',
+      shopId: 'demo-shop-1',
+      shopName: 'Moda Blade Studio',
+      shopSlug: 'moda-blade-studio',
+      role: 'owner',
+      status: 'active',
+    );
+    _isDemoSession = true;
+    _lastError = null;
+    _user = const UserProfile(
+      id: 'demo-barber-1',
+      displayName: 'Kemal Usta (Demo)',
+      status: 'active',
+      platformRoles: <String>['customer', 'barber'],
+      mfaEnabled: true,
+    );
+    _memberships = const <ShopMembershipSummary>[demoMembership];
+    _activeContext = const ActiveRoleContext.shopMember(demoMembership);
+    notifyListeners();
+  }
+
   Future<void> logout() async {
-    try {
-      await _authRepository.logout();
-    } catch (_) {
-      // Clear local secure storage even if network logout fails.
+    if (!_isDemoSession) {
+      try {
+        await _authRepository.logout();
+      } catch (_) {
+        // Clear local secure storage even if network logout fails.
+      }
+      await _tokenStorage.clearTokens();
     }
-    await _tokenStorage.clearTokens();
     _clearInMemory();
     notifyListeners();
   }
@@ -126,5 +172,6 @@ class SessionController extends ChangeNotifier {
     _user = null;
     _memberships = const [];
     _activeContext = const ActiveRoleContext.customer();
+    _isDemoSession = false;
   }
 }

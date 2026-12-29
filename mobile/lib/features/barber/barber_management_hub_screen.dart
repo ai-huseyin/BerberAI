@@ -17,18 +17,68 @@ class BarberManagementHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isManagerOrOwner = membership.canManageShop;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: Text('${membership.shopName} — Yönetim')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  colors.primary.withValues(alpha: 0.18),
+                  AppColors.darkSurface,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              border: Border.all(
+                color: colors.primary.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: colors.primary.withValues(alpha: 0.2),
+                  child: Icon(Icons.storefront, color: colors.primary),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        membership.shopName,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Aktif Ekip: 3 Kalfa • Haftalık Ciro: ₺28.400',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppColors.darkTextSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
           if (isManagerOrOwner) ...[
             Card(
               child: ListTile(
                 key: const Key('hub-shop-management'),
-                leading: const Icon(Icons.storefront_outlined),
-                title: const Text('Dükkan & Çalışan Yönetimi'),
+                leading: Icon(Icons.storefront_outlined, color: colors.primary),
+                title: const Text('Dükkan & Kalfa Yönetimi'),
                 subtitle: const Text('Konum, adres ve tek kullanımlık davetler'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
@@ -44,7 +94,8 @@ class BarberManagementHubScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 key: const Key('hub-service-catalog'),
-                leading: const Icon(Icons.design_services_outlined),
+                leading:
+                    Icon(Icons.design_services_outlined, color: colors.primary),
                 title: const Text('Hizmet Kataloğu'),
                 subtitle: const Text('Hizmet süreleri, buffer ve fiyatlar'),
                 trailing: const Icon(Icons.chevron_right),
@@ -62,7 +113,7 @@ class BarberManagementHubScreen extends StatelessWidget {
           Card(
             child: ListTile(
               key: const Key('hub-schedule-management'),
-              leading: const Icon(Icons.calendar_month_outlined),
+              leading: Icon(Icons.calendar_month_outlined, color: colors.primary),
               title: const Text('Mesai ve Mola Yönetimi'),
               subtitle: const Text('Haftalık çalışma saatleri ve mola aralıkları'),
               trailing: const Icon(Icons.chevron_right),

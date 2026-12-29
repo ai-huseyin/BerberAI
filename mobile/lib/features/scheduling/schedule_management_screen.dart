@@ -103,7 +103,7 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
         children: [
           DropdownButtonFormField<int>(
             key: const Key('schedule-day-dropdown'),
-            initialValue: _selectedDay,
+            value: _selectedDay,
             decoration: const InputDecoration(labelText: 'Gün'),
             items: List.generate(
               7,

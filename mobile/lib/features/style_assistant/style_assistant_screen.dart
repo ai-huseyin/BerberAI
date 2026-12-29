@@ -345,7 +345,7 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
             const SizedBox(height: AppSpacing.sm),
             DropdownButtonFormField<FaceShape>(
               key: const Key('manual-face-shape-dropdown'),
-              initialValue: _selectedFaceShape,
+              value: _selectedFaceShape,
               decoration: const InputDecoration(labelText: 'Yüz Şekli'),
               items: [
                 for (final shape in FaceShape.values)
@@ -360,7 +360,7 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
             const SizedBox(height: AppSpacing.sm),
             DropdownButtonFormField<HairTexture>(
               key: const Key('manual-hair-texture-dropdown'),
-              initialValue: _selectedHairTexture,
+              value: _selectedHairTexture,
               decoration: const InputDecoration(labelText: 'Saç Dokusu'),
               items: [
                 for (final texture in HairTexture.values)
@@ -378,7 +378,7 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
                 Expanded(
                   child: DropdownButtonFormField<HairLength?>(
                     key: const Key('manual-length-dropdown'),
-                    initialValue: _selectedLength,
+                    value: _selectedLength,
                     decoration: const InputDecoration(labelText: 'Uzunluk'),
                     items: [
                       const DropdownMenuItem<HairLength?>(
@@ -398,7 +398,7 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
                 Expanded(
                   child: DropdownButtonFormField<MaintenanceLevel?>(
                     key: const Key('manual-maintenance-dropdown'),
-                    initialValue: _selectedMaintenance,
+                    value: _selectedMaintenance,
                     decoration: const InputDecoration(labelText: 'Bakım'),
                     items: [
                       const DropdownMenuItem<MaintenanceLevel?>(
