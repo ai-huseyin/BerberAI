@@ -4307,6 +4307,17 @@
             "title": "Challenge Id",
             "type": "string"
           },
+          "dev_otp_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dev Otp Code"
+          },
           "expires_at": {
             "format": "date-time",
             "title": "Expires At",

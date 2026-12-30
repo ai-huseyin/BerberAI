@@ -1,3 +1,4 @@
+import 'package:barber_platform_mobile/core/demo/demo_data_store.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/features/customer/customer_models.dart';
 
@@ -31,11 +32,34 @@ class ShopStaffMember {
 }
 
 class BarberRepository {
-  BarberRepository({required ApiClient apiClient}) : _apiClient = apiClient;
+  BarberRepository({
+    required ApiClient apiClient,
+    bool Function()? isDemoMode,
+    DemoDataStore? demoStore,
+  })  : _apiClient = apiClient,
+        _isDemoMode = isDemoMode ?? (() => false),
+        _demoStore = demoStore ?? DemoDataStore.instance;
 
   final ApiClient _apiClient;
+  final bool Function() _isDemoMode;
+  final DemoDataStore _demoStore;
 
   Future<List<ShopStaffMember>> listShopMembers(String shopId) async {
+    if (_isDemoMode()) {
+      final shop = _demoStore.getShopDetail(shopId);
+      return shop.staff
+          .map(
+            (s) => ShopStaffMember(
+              membershipId: 'mem-${s.id}',
+              userId: 'user-${s.id}',
+              role: 'staff',
+              status: 'active',
+              staffProfileId: s.id,
+              displayName: s.displayName,
+            ),
+          )
+          .toList();
+    }
     final list = await _apiClient.getJsonList('/shops/$shopId/members');
     return list
         .map((e) => ShopStaffMember.fromJson(e as Map<String, dynamic>))
@@ -50,6 +74,9 @@ class BarberRepository {
     DateTime? fromAt,
     DateTime? toAt,
   }) async {
+    if (_isDemoMode()) {
+      return _demoStore.listBookings().where((b) => b.shopId == shopId).toList();
+    }
     final json = await _apiClient.getJson(
       '/shops/$shopId/bookings',
       queryParameters: <String, dynamic>{

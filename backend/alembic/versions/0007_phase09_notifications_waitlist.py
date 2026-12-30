@@ -78,9 +78,7 @@ def upgrade() -> None:
         "notifications",
         "category IN ('transactional', 'marketing')",
     )
-    op.create_index(
-        "ix_notifications_status_created", "notifications", ["status", "created_at"]
-    )
+    op.create_index("ix_notifications_status_created", "notifications", ["status", "created_at"])
 
     op.create_table(
         "device_push_tokens",
@@ -378,9 +376,7 @@ def downgrade() -> None:
     op.drop_column("notifications", "category")
     op.drop_column("notifications", "outbox_event_id")
 
-    op.drop_constraint(
-        "ck_outbox_events_outbox_event_status_valid", "outbox_events", type_="check"
-    )
+    op.drop_constraint("ck_outbox_events_outbox_event_status_valid", "outbox_events", type_="check")
     op.create_check_constraint(
         "outbox_event_status_valid",
         "outbox_events",

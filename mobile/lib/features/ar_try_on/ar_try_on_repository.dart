@@ -33,6 +33,19 @@ class ArTryOnRepository {
           'Yanlar low-mid taper fade, üst kısım makasla dokulu bırakılsın.',
     ),
     ArHairAsset(
+      assetId: 'ar_pompadour_v1',
+      styleCode: 'pompadour',
+      styleName: 'Classic Pompadour',
+      assetFormat: 'svg_2d_overlay',
+      licenseType: 'First-Party-Vector-2D (Commercial Verified)',
+      commercialUseAllowed: true,
+      licenseVerified: true,
+      estimatedDurationMinutes: 45,
+      suggestedServiceCategory: 'Saç Kesimi',
+      barberNotesTemplate:
+          'Üst kısım hacimli geriye taranacak uzunlukta, yanlar temiz taper fade.',
+    ),
+    ArHairAsset(
       assetId: 'ar_french_crop_v1',
       styleCode: 'french_crop',
       styleName: 'Textured French Crop',

@@ -88,6 +88,7 @@ def create_verified_user_and_login(
     data = ver.json()
     return str(data["user_id"]), {"Authorization": f"Bearer {data['access_token']}"}
 
+
 PHASE09_TEST_TABLES = [
     *IDENTITY_TEST_TABLES,
     ShopMembership.__table__,
@@ -712,6 +713,15 @@ def test_waitlist_fifo_single_slot_allocation_expiry_promotion_and_atomic_accept
     )
     assert wl_b.status_code == 201
 
+    # Ensure deterministic FIFO created_at ordering on coarse-timer platforms (e.g. Windows)
+    with session_factory() as db:
+        entry_a = db.get(WaitlistEntry, UUID(wl_a.json()["id"]))
+        entry_b = db.get(WaitlistEntry, UUID(wl_b.json()["id"]))
+        assert entry_a is not None and entry_b is not None
+        entry_a.created_at = t_created
+        entry_b.created_at = t_created + timedelta(seconds=1)
+        db.commit()
+
     # Original customer cancels booking -> outbox triggers waitlist offer to Customer A
     t_cancel = datetime(2026, 12, 24, 9, 0, tzinfo=UTC)
     with session_factory() as db:
@@ -762,9 +772,7 @@ def test_waitlist_fifo_single_slot_allocation_expiry_promotion_and_atomic_accept
     offer_b_id = UUID(my_b_after["offers"][0]["id"])
 
     # Customer B atomically accepts offer -> creates booking
-    accept_b = client.post(
-        f"/api/v1/waitlist/offers/{offer_b_id}/accept", headers=cust_b_headers
-    )
+    accept_b = client.post(f"/api/v1/waitlist/offers/{offer_b_id}/accept", headers=cust_b_headers)
     assert accept_b.status_code == 201
     booking_data = accept_b.json()
     assert booking_data["customer_user_id"] == cust_b_str

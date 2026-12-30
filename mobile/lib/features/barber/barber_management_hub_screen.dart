@@ -1,7 +1,10 @@
+import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/features/auth/auth_models.dart';
+import 'package:barber_platform_mobile/features/barber/barber_finance_screen.dart';
 import 'package:barber_platform_mobile/features/scheduling/schedule_management_screen.dart';
 import 'package:barber_platform_mobile/features/services/service_catalog_screen.dart';
+import 'package:barber_platform_mobile/features/shops/shop_gallery_screen.dart';
 import 'package:barber_platform_mobile/features/shops/shop_management_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -10,9 +13,13 @@ class BarberManagementHubScreen extends StatelessWidget {
   const BarberManagementHubScreen({
     super.key,
     required this.membership,
+    this.apiClient,
+    this.isDemoMode = false,
   });
 
   final ShopMembershipSummary membership;
+  final ApiClient? apiClient;
+  final bool isDemoMode;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +91,11 @@ class BarberManagementHubScreen extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const ShopManagementScreen(),
+                      builder: (_) => ShopManagementScreen(
+                        shopId: membership.shopId,
+                        apiClient: apiClient,
+                        isDemoMode: isDemoMode,
+                      ),
                     ),
                   );
                 },
@@ -97,12 +108,16 @@ class BarberManagementHubScreen extends StatelessWidget {
                 leading:
                     Icon(Icons.design_services_outlined, color: colors.primary),
                 title: const Text('Hizmet Kataloğu'),
-                subtitle: const Text('Hizmet süreleri, buffer ve fiyatlar'),
+                subtitle: const Text('Hizmet süreleri, tampon süre ve fiyatlar'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => const ServiceCatalogScreen(),
+                      builder: (_) => ServiceCatalogScreen(
+                        shopId: membership.shopId,
+                        apiClient: apiClient,
+                        isDemoMode: isDemoMode,
+                      ),
                     ),
                   );
                 },
@@ -120,12 +135,60 @@ class BarberManagementHubScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const ScheduleManagementScreen(),
+                    builder: (_) => ScheduleManagementScreen(
+                      shopId: membership.shopId,
+                      apiClient: apiClient,
+                      isDemoMode: isDemoMode,
+                    ),
                   ),
                 );
               },
             ),
           ),
+          if (isManagerOrOwner) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Card(
+              child: ListTile(
+                key: const Key('hub-shop-gallery'),
+                leading: Icon(Icons.photo_library_outlined, color: colors.primary),
+                title: const Text('Dükkan Fotoğrafları & Galeri'),
+                subtitle: const Text('Kapak fotoğrafı ve salon çalışma galerisi'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ShopGalleryScreen(
+                        shopId: membership.shopId,
+                        apiClient: apiClient,
+                        isDemoMode: isDemoMode,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Card(
+              child: ListTile(
+                key: const Key('hub-finance-iban'),
+                leading: Icon(Icons.account_balance_wallet_outlined, color: colors.primary),
+                title: const Text('Ödeme, IBAN ve Finans'),
+                subtitle: const Text('IBAN ayarları, günlük ve aylık ödeme geçmişi'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BarberFinanceScreen(
+                        shopId: membership.shopId,
+                        apiClient: apiClient,
+                        isDemoMode: isDemoMode,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ],
       ),
     );

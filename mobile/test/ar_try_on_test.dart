@@ -1,4 +1,5 @@
 import 'package:barber_platform_mobile/core/permissions/permission_handler.dart';
+import 'package:barber_platform_mobile/features/ar_try_on/ar_hair_painter.dart';
 import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_engine.dart';
 import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_models.dart';
 import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_repository.dart';
@@ -236,17 +237,100 @@ void main() {
 
       expect(find.byKey(const Key('ar-fallback-banner')), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const Key('ar-save-request-button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('ar-save-request-button')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ar-save-confirm-dialog')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('ar-save-confirm-btn')));
       await tester.pumpAndSettle();
+      ScaffoldMessenger.of(tester.element(find.byType(Scaffold))).hideCurrentSnackBar();
+      await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(const Key('ar-transfer-to-booking-button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('ar-transfer-to-booking-button')));
       await tester.pumpAndSettle();
       expect(transferred, isNotNull);
       expect(transferred!.referenceCode, 'taper_fade_textured');
+    });
+
+    testWidgets('supports selecting hair silhouettes, dragging, scaling, opacity, and reset', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ArTryOnScreen(
+            repository: ArTryOnRepository(),
+            onTransferToBooking: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('ar-static-fallback-button')));
+      await tester.pumpAndSettle();
+
+      // Verify mirror toggle is enabled by default.
+      final mirrorChip = tester.widget<FilterChip>(
+        find.byKey(const Key('ar-mirror-toggle')),
+      );
+      expect(mirrorChip.selected, isTrue);
+
+      // Drag hair overlay and check painter offset updates.
+      await tester.ensureVisible(find.byKey(const Key('ar-hair-gesture-area')));
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const Key('ar-hair-gesture-area')),
+        const Offset(60, -40),
+      );
+      await tester.pumpAndSettle();
+
+      ArHairOverlayPainter currentPainter() {
+        final paint = tester.widget<CustomPaint>(
+          find.descendant(
+            of: find.byKey(const Key('ar-hair-gesture-area')),
+            matching: find.byType(CustomPaint),
+          ),
+        );
+        return paint.painter! as ArHairOverlayPainter;
+      }
+
+      expect(currentPainter().offsetX, greaterThan(0.0));
+      expect(currentPainter().offsetY, lessThan(0.0));
+
+      // Adjust scale and opacity sliders.
+      final scaleSlider = find.byKey(const Key('ar-scale-slider'));
+      await tester.ensureVisible(scaleSlider);
+      await tester.drag(scaleSlider, const Offset(60, 0));
+      await tester.pumpAndSettle();
+      expect(currentPainter().scale, greaterThan(1.0));
+
+      final opacitySlider = find.byKey(const Key('ar-opacity-slider'));
+      await tester.ensureVisible(opacitySlider);
+      await tester.drag(opacitySlider, const Offset(-80, 0));
+      await tester.pumpAndSettle();
+      expect(currentPainter().opacity, lessThan(0.88));
+
+      // Reset adjustments.
+      final resetBtn = find.byKey(const Key('ar-reset-adjustments-button'));
+      await tester.ensureVisible(resetBtn);
+      await tester.tap(resetBtn);
+      await tester.pumpAndSettle();
+      expect(currentPainter().offsetX, 0.0);
+      expect(currentPainter().offsetY, 0.0);
+      expect(currentPainter().scale, 1.0);
+      expect(currentPainter().opacity, 0.88);
+
+      // Select Pompadour and Buzz Cut from bottom selector.
+      await tester.ensureVisible(find.byKey(const Key('ar-asset-pompadour')));
+      await tester.tap(find.byKey(const Key('ar-asset-pompadour')));
+      await tester.pumpAndSettle();
+      expect(currentPainter().styleCode, 'pompadour');
+
+      await tester.ensureVisible(find.byKey(const Key('ar-asset-buzz_cut_lineup')));
+      await tester.tap(find.byKey(const Key('ar-asset-buzz_cut_lineup')));
+      await tester.pumpAndSettle();
+      expect(currentPainter().styleCode, 'buzz_cut_lineup');
     });
   });
 }

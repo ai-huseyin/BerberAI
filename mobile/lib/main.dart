@@ -1,5 +1,6 @@
 import 'package:barber_platform_mobile/core/auth/secure_token_storage.dart';
 import 'package:barber_platform_mobile/core/auth/session_controller.dart';
+import 'package:barber_platform_mobile/core/config/app_config.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/core/widgets/async_state_view.dart';
@@ -16,16 +17,19 @@ import 'package:barber_platform_mobile/features/customer/customer_repository.dar
 import 'package:barber_platform_mobile/features/customer/my_bookings_screen.dart';
 import 'package:barber_platform_mobile/features/customer/shop_detail_booking_screen.dart';
 import 'package:barber_platform_mobile/features/customer/shop_discovery_screen.dart';
+import 'package:barber_platform_mobile/features/reviews/review_repository.dart';
 import 'package:barber_platform_mobile/features/style_assistant/style_assistant_models.dart';
 import 'package:barber_platform_mobile/features/style_assistant/style_assistant_repository.dart';
 import 'package:barber_platform_mobile/features/style_assistant/style_assistant_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+String resolveDefaultApiBaseUrl() {
+  return AppConfig.resolveApiBaseUrl();
+}
+
 void main() {
-  const apiBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://localhost:8000',
-  );
+  final apiBaseUrl = resolveDefaultApiBaseUrl();
   final tokenStorage = createPlatformTokenStorage();
   final apiClient = ApiClient(
     baseUrl: apiBaseUrl,
@@ -77,13 +81,17 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
   late final BarberRepository _barberRepository;
   late final StyleAssistantRepository _styleAssistantRepository;
   late final ArTryOnRepository _arTryOnRepository;
+  late final ReviewRepository _reviewRepository;
 
   @override
   void initState() {
     super.initState();
     final storage = createPlatformTokenStorage();
     _apiClient = widget.apiClient ??
-        ApiClient(baseUrl: 'http://localhost:8000', tokenStorage: storage);
+        ApiClient(
+          baseUrl: resolveDefaultApiBaseUrl(),
+          tokenStorage: storage,
+        );
     _authRepository =
         widget.authRepository ?? AuthRepository(apiClient: _apiClient);
     _apiClient.setRefreshCallback(_authRepository.refreshTokens);
@@ -93,10 +101,20 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
           authRepository: _authRepository,
         );
     _themeController = widget.themeController ?? ThemeController();
-    _customerRepository = CustomerRepository(apiClient: _apiClient);
-    _barberRepository = BarberRepository(apiClient: _apiClient);
+    _customerRepository = CustomerRepository(
+      apiClient: _apiClient,
+      isDemoMode: () => _sessionController.isDemoSession,
+    );
+    _barberRepository = BarberRepository(
+      apiClient: _apiClient,
+      isDemoMode: () => _sessionController.isDemoSession,
+    );
     _styleAssistantRepository = StyleAssistantRepository(apiClient: _apiClient);
     _arTryOnRepository = ArTryOnRepository(apiClient: _apiClient);
+    _reviewRepository = ReviewRepository(
+      _apiClient,
+      isDemoMode: () => _sessionController.isDemoSession,
+    );
 
     if (!widget.skipBootstrap) {
       _sessionController.bootstrap();
@@ -110,6 +128,7 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
       builder: (context, themeMode, _) {
         return MaterialApp(
           title: 'Barber Platform',
+          debugShowCheckedModeBanner: false,
           themeMode: themeMode,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
@@ -132,12 +151,14 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
                 );
               }
               return _AuthenticatedShell(
+                apiClient: _apiClient,
                 sessionController: _sessionController,
                 themeController: _themeController,
                 customerRepository: _customerRepository,
                 barberRepository: _barberRepository,
                 styleAssistantRepository: _styleAssistantRepository,
                 arTryOnRepository: _arTryOnRepository,
+                reviewRepository: _reviewRepository,
               );
             },
           ),
@@ -149,20 +170,24 @@ class _BarberPlatformAppState extends State<BarberPlatformApp> {
 
 class _AuthenticatedShell extends StatefulWidget {
   const _AuthenticatedShell({
+    required this.apiClient,
     required this.sessionController,
     required this.themeController,
     required this.customerRepository,
     required this.barberRepository,
     required this.styleAssistantRepository,
     required this.arTryOnRepository,
+    required this.reviewRepository,
   });
 
+  final ApiClient apiClient;
   final SessionController sessionController;
   final ThemeController themeController;
   final CustomerRepository customerRepository;
   final BarberRepository barberRepository;
   final StyleAssistantRepository styleAssistantRepository;
   final ArTryOnRepository arTryOnRepository;
+  final ReviewRepository reviewRepository;
 
   @override
   State<_AuthenticatedShell> createState() => _AuthenticatedShellState();
@@ -189,6 +214,8 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
             ),
             BarberManagementHubScreen(
               membership: activeContext.membership!,
+              apiClient: widget.apiClient,
+              isDemoMode: isDemo,
             ),
             ContextSwitcherScreen(
               sessionController: widget.sessionController,
@@ -201,15 +228,12 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
               isDemoMode: isDemo,
               onOpenStyleAssistant: () => setState(() => _tabIndex = 1),
               onSelectShop: (shop) {
-                if (isDemo) {
-                  _showDemoShopSheet(context, shop);
-                  return;
-                }
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => ShopDetailBookingScreen(
                       shopId: shop.id,
                       repository: widget.customerRepository,
+                      reviewRepository: widget.reviewRepository,
                       initialHairModel: _pendingHairModel,
                       onBookingCreated: (_) {
                         setState(() => _pendingHairModel = null);
@@ -247,7 +271,10 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
                 });
               },
             ),
-            MyBookingsScreen(repository: widget.customerRepository),
+            MyBookingsScreen(
+              repository: widget.customerRepository,
+              reviewRepository: widget.reviewRepository,
+            ),
             ContextSwitcherScreen(
               sessionController: widget.sessionController,
               themeController: widget.themeController,
@@ -310,66 +337,6 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
                     ),
                   ],
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showDemoShopSheet(BuildContext context, dynamic shop) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.darkSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              shop.name as String,
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              '${shop.district}, ${shop.city} • Demo Önizleme',
-              style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                    color: AppColors.darkTextSecondary,
-                  ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.content_cut, color: AppColors.primaryOnDark),
-              title: Text('Saç Kesimi & Fön'),
-              subtitle: Text('40 dk'),
-              trailing: Text('₺450', style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-            const ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(Icons.face_retouching_natural, color: AppColors.primaryOnDark),
-              title: Text('Sakal Tasarımı & Sıcak Havlu'),
-              subtitle: Text('25 dk'),
-              trailing: Text('₺300', style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('${shop.name} için demo randevu talebi oluşturuldu.'),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.check_circle_outline),
-              label: const Text('Demo Randevu Al (14:45)'),
-            ),
-          ],
         ),
       ),
     );

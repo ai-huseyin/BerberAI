@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:barber_platform_mobile/core/demo/demo_data_store.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/permissions/permission_handler.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
@@ -440,6 +443,23 @@ class _ShopDiscoveryScreenState extends State<ShopDiscoveryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (DemoDataStore.instance.getCoverPhoto(shop.id) != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: Image.memory(
+                        base64Decode(
+                          DemoDataStore.instance
+                              .getCoverPhoto(shop.id)!
+                              .split(',')
+                              .last,
+                        ),
+                        height: 120,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

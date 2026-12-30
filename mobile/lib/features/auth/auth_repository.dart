@@ -7,6 +7,56 @@ class AuthRepository {
 
   final ApiClient _apiClient;
 
+  Future<AuthTokenPair> registerWithEmail({
+    required String email,
+    required String password,
+    required String displayName,
+    required String role,
+    required String deviceId,
+    String deviceName = 'Barber Mobile',
+  }) async {
+    final json = await _apiClient.postJson(
+      '/auth/register',
+      authenticated: false,
+      body: <String, dynamic>{
+        'email': email.trim(),
+        'password': password,
+        'display_name': displayName.trim(),
+        'role': role,
+        'device_id': deviceId,
+        'device_name': deviceName,
+      },
+    );
+    return AuthTokenPair(
+      accessToken: json['access_token'] as String,
+      refreshToken: json['refresh_token'] as String,
+      sessionId: json['session_id'] as String,
+    );
+  }
+
+  Future<AuthTokenPair> loginWithEmail({
+    required String email,
+    required String password,
+    required String deviceId,
+    String deviceName = 'Barber Mobile',
+  }) async {
+    final json = await _apiClient.postJson(
+      '/auth/login',
+      authenticated: false,
+      body: <String, dynamic>{
+        'email': email.trim(),
+        'password': password,
+        'device_id': deviceId,
+        'device_name': deviceName,
+      },
+    );
+    return AuthTokenPair(
+      accessToken: json['access_token'] as String,
+      refreshToken: json['refresh_token'] as String,
+      sessionId: json['session_id'] as String,
+    );
+  }
+
   Future<OtpChallenge> requestOtp({
     required String phone,
     required String deviceId,
@@ -66,6 +116,48 @@ class AuthRepository {
     } on ApiException {
       return null;
     }
+  }
+
+  Future<OidcStartResult> startOidc({
+    required String provider,
+    required String redirectUri,
+    required String codeChallenge,
+  }) async {
+    final json = await _apiClient.postJson(
+      '/auth/oidc/$provider/start',
+      authenticated: false,
+      body: <String, dynamic>{
+        'redirect_uri': redirectUri,
+        'code_challenge': codeChallenge,
+      },
+    );
+    return OidcStartResult.fromJson(json);
+  }
+
+  Future<AuthTokenPair> completeOidc({
+    required String provider,
+    required String state,
+    required String authorizationCode,
+    required String codeVerifier,
+    required String deviceId,
+    String deviceName = 'Barber Mobile',
+  }) async {
+    final json = await _apiClient.postJson(
+      '/auth/oidc/$provider/callback',
+      authenticated: false,
+      body: <String, dynamic>{
+        'state': state,
+        'authorization_code': authorizationCode,
+        'code_verifier': codeVerifier,
+        'device_id': deviceId,
+        'device_name': deviceName,
+      },
+    );
+    return AuthTokenPair(
+      accessToken: json['access_token'] as String,
+      refreshToken: json['refresh_token'] as String,
+      sessionId: json['session_id'] as String,
+    );
   }
 
   Future<void> logout() async {

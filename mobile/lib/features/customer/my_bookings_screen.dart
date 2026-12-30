@@ -4,15 +4,19 @@ import 'package:barber_platform_mobile/core/widgets/async_state_view.dart';
 import 'package:barber_platform_mobile/core/widgets/status_badge.dart';
 import 'package:barber_platform_mobile/features/customer/customer_models.dart';
 import 'package:barber_platform_mobile/features/customer/customer_repository.dart';
+import 'package:barber_platform_mobile/features/reviews/review_repository.dart';
+import 'package:barber_platform_mobile/features/reviews/write_review_screen.dart';
 import 'package:flutter/material.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({
     super.key,
     required this.repository,
+    this.reviewRepository,
   });
 
   final CustomerRepository repository;
+  final ReviewRepository? reviewRepository;
 
   @override
   State<MyBookingsScreen> createState() => _MyBookingsScreenState();
@@ -154,6 +158,26 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                               onPressed: () => _cancelBooking(booking),
                               icon: const Icon(Icons.cancel_outlined),
                               label: const Text('Randevuyu İptal Et'),
+                            ),
+                          ],
+                          if (booking.status == 'completed' &&
+                              widget.reviewRepository != null) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            FilledButton.icon(
+                              key: Key('review-booking-${booking.id}'),
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => WriteReviewScreen(
+                                      repository: widget.reviewRepository!,
+                                      bookingId: booking.id,
+                                      shopId: booking.shopId,
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.rate_review_outlined),
+                              label: const Text('Değerlendir / Yorum Yap'),
                             ),
                           ],
                         ],

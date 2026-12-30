@@ -3,6 +3,7 @@ class OtpChallenge {
     required this.challengeId,
     required this.maskedPhone,
     required this.expiresAt,
+    this.devOtpCode,
   });
 
   factory OtpChallenge.fromJson(Map<String, dynamic> json) {
@@ -10,12 +11,37 @@ class OtpChallenge {
       challengeId: json['challenge_id'] as String,
       maskedPhone: json['masked_phone'] as String,
       expiresAt: DateTime.parse(json['expires_at'] as String),
+      devOtpCode: json['dev_otp_code'] as String?,
     );
   }
 
   final String challengeId;
   final String maskedPhone;
   final DateTime expiresAt;
+  final String? devOtpCode;
+}
+
+class OidcStartResult {
+  const OidcStartResult({
+    required this.provider,
+    required this.state,
+    required this.nonce,
+    required this.authorizationUrl,
+  });
+
+  factory OidcStartResult.fromJson(Map<String, dynamic> json) {
+    return OidcStartResult(
+      provider: json['provider'] as String,
+      state: json['state'] as String,
+      nonce: json['nonce'] as String,
+      authorizationUrl: json['authorization_url'] as String,
+    );
+  }
+
+  final String provider;
+  final String state;
+  final String nonce;
+  final String authorizationUrl;
 }
 
 class UserProfile {

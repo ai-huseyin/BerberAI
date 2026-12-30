@@ -114,9 +114,7 @@ def _to_run_response(
             if d.discrepancy_scope == "psp_reconciliation"
         ],
         ledger_discrepancies=[
-            _to_discrepancy_response(d)
-            for d in discs
-            if d.discrepancy_scope == "internal_ledger"
+            _to_discrepancy_response(d) for d in discs if d.discrepancy_scope == "internal_ledger"
         ],
     )
 
@@ -273,23 +271,17 @@ def create_reconciliation_run(
 
 @admin_router.get("/finance/reconciliation/runs", response_model=list[ReconciliationRunResponse])
 def list_reconciliation_runs(
-    _auth: Annotated[
-        AuthContext, Depends(require_admin_permission("finance:reconciliation:read"))
-    ],
+    _auth: Annotated[AuthContext, Depends(require_admin_permission("finance:reconciliation:read"))],
     svc: Annotated[AdminAnalyticsService, Depends(get_admin_service)],
 ) -> list[ReconciliationRunResponse]:
     runs = svc.list_reconciliation_runs()
     return [_to_run_response(r, []) for r in runs]
 
 
-@admin_router.get(
-    "/finance/reconciliation/runs/{run_id}", response_model=ReconciliationRunResponse
-)
+@admin_router.get("/finance/reconciliation/runs/{run_id}", response_model=ReconciliationRunResponse)
 def get_reconciliation_run(
     run_id: UUID,
-    _auth: Annotated[
-        AuthContext, Depends(require_admin_permission("finance:reconciliation:read"))
-    ],
+    _auth: Annotated[AuthContext, Depends(require_admin_permission("finance:reconciliation:read"))],
     svc: Annotated[AdminAnalyticsService, Depends(get_admin_service)],
 ) -> ReconciliationRunResponse:
     run, discs = svc.get_reconciliation_run(run_id=run_id)
@@ -376,9 +368,7 @@ def list_support_tickets(
     ]
 
 
-@admin_router.post(
-    "/support/tickets/{ticket_id}/resolve", response_model=SupportTicketResponse
-)
+@admin_router.post("/support/tickets/{ticket_id}/resolve", response_model=SupportTicketResponse)
 def resolve_support_ticket(
     ticket_id: UUID,
     payload: SupportTicketResolveRequest,
@@ -522,33 +512,25 @@ def download_export(
     return Response(
         content=job.csv_content,
         media_type="text/csv",
-        headers={
-            "Content-Disposition": f'attachment; filename="{job.export_type}-{job.id}.csv"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="{job.export_type}-{job.id}.csv"'},
     )
 
 
 @shop_analytics_router.get("/dashboard", response_model=ShopDashboardResponse)
 def get_shop_dashboard(
     shop_id: UUID,
-    _membership: Annotated[
-        ShopMembership, Depends(require_shop_membership({"owner", "manager"}))
-    ],
+    _membership: Annotated[ShopMembership, Depends(require_shop_membership({"owner", "manager"}))],
     svc: Annotated[AdminAnalyticsService, Depends(get_admin_service)],
     period_start: date | None = None,
     period_end: date | None = None,
 ) -> ShopDashboardResponse:
-    return svc.get_shop_dashboard(
-        shop_id=shop_id, period_start=period_start, period_end=period_end
-    )
+    return svc.get_shop_dashboard(shop_id=shop_id, period_start=period_start, period_end=period_end)
 
 
 @shop_analytics_router.get("/staff-performance", response_model=StaffPerformanceResponse)
 def get_staff_performance(
     shop_id: UUID,
-    _membership: Annotated[
-        ShopMembership, Depends(require_shop_membership({"owner", "manager"}))
-    ],
+    _membership: Annotated[ShopMembership, Depends(require_shop_membership({"owner", "manager"}))],
     svc: Annotated[AdminAnalyticsService, Depends(get_admin_service)],
 ) -> StaffPerformanceResponse:
     return svc.get_staff_performance(shop_id=shop_id)
@@ -557,9 +539,7 @@ def get_staff_performance(
 @shop_analytics_router.get("/loyalty", response_model=ShopLoyaltyAnalyticsResponse)
 def get_shop_loyalty_analytics(
     shop_id: UUID,
-    _membership: Annotated[
-        ShopMembership, Depends(require_shop_membership({"owner", "manager"}))
-    ],
+    _membership: Annotated[ShopMembership, Depends(require_shop_membership({"owner", "manager"}))],
     svc: Annotated[AdminAnalyticsService, Depends(get_admin_service)],
 ) -> ShopLoyaltyAnalyticsResponse:
     return svc.get_shop_loyalty_analytics(shop_id=shop_id)
@@ -574,9 +554,7 @@ def create_shop_export(
     shop_id: UUID,
     payload: ExportCreateRequest,
     request: Request,
-    membership: Annotated[
-        ShopMembership, Depends(require_shop_membership({"owner", "manager"}))
-    ],
+    membership: Annotated[ShopMembership, Depends(require_shop_membership({"owner", "manager"}))],
     svc: Annotated[AdminAnalyticsService, Depends(get_admin_service)],
 ) -> ExportJobResponse:
     scoped_payload = ExportCreateRequest(

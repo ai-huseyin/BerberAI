@@ -73,9 +73,7 @@ def mask_display_name(name: str | None) -> str:
     return " ".join(f"{part[0]}***" for part in parts)
 
 
-def _sign_export_token(
-    *, export_id: UUID, expires_ts: int, secret: str
-) -> str:
+def _sign_export_token(*, export_id: UUID, expires_ts: int, secret: str) -> str:
     msg = f"{export_id}:{expires_ts}".encode()
     return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
 
@@ -252,9 +250,7 @@ class AdminAnalyticsService:
         captured_payments = [
             p for p in payments if p.status in {"captured", "partially_refunded", "refunded"}
         ]
-        internal_payment_total = sum(
-            (p.gross_amount for p in captured_payments), Decimal("0.00")
-        )
+        internal_payment_total = sum((p.gross_amount for p in captured_payments), Decimal("0.00"))
         psp_total = sum((item.gross_amount for item in payload.psp_items), Decimal("0.00"))
 
         ledger_stmt = select(LedgerEntry).where(
@@ -343,8 +339,7 @@ class AdminAnalyticsService:
                         delta_amount=p.gross_amount - capture_sum,
                         currency=p.currency,
                         details=(
-                            "Captured payment gross_amount does not match "
-                            "ledger charge_capture."
+                            "Captured payment gross_amount does not match ledger charge_capture."
                         ),
                     )
                 )
@@ -379,12 +374,8 @@ class AdminAnalyticsService:
                         )
                     )
 
-        psp_count = sum(
-            1 for d in discrepancies if d.discrepancy_scope == "psp_reconciliation"
-        )
-        ledger_count = sum(
-            1 for d in discrepancies if d.discrepancy_scope == "internal_ledger"
-        )
+        psp_count = sum(1 for d in discrepancies if d.discrepancy_scope == "psp_reconciliation")
+        ledger_count = sum(1 for d in discrepancies if d.discrepancy_scope == "internal_ledger")
         run_status = "has_discrepancies" if discrepancies else "completed"
 
         run = ReconciliationRun(
@@ -426,9 +417,7 @@ class AdminAnalyticsService:
         self.db.refresh(run)
         saved_discrepancies = list(
             self.db.scalars(
-                select(ReconciliationDiscrepancy).where(
-                    ReconciliationDiscrepancy.run_id == run.id
-                )
+                select(ReconciliationDiscrepancy).where(ReconciliationDiscrepancy.run_id == run.id)
             ).all()
         )
         return run, saved_discrepancies
@@ -452,9 +441,7 @@ class AdminAnalyticsService:
             )
         discs = list(
             self.db.scalars(
-                select(ReconciliationDiscrepancy).where(
-                    ReconciliationDiscrepancy.run_id == run.id
-                )
+                select(ReconciliationDiscrepancy).where(ReconciliationDiscrepancy.run_id == run.id)
             ).all()
         )
         return run, discs
@@ -583,9 +570,7 @@ class AdminAnalyticsService:
     def scan_and_list_abuse_cases(self) -> list[AbuseCase]:
         # Detect open chargebacks
         open_chargebacks = list(
-            self.db.scalars(
-                select(Chargeback).where(Chargeback.status == "opened")
-            ).all()
+            self.db.scalars(select(Chargeback).where(Chargeback.status == "opened")).all()
         )
         for cb in open_chargebacks:
             exists = self.db.scalar(
@@ -640,9 +625,7 @@ class AdminAnalyticsService:
 
         # Detect shops with open shop reports
         open_shop_reports = list(
-            self.db.scalars(
-                select(ShopReport).where(ShopReport.status == "open")
-            ).all()
+            self.db.scalars(select(ShopReport).where(ShopReport.status == "open")).all()
         )
         for sr in open_shop_reports:
             exists = self.db.scalar(
@@ -726,9 +709,7 @@ class AdminAnalyticsService:
 
     def refresh_shop_daily_metrics(self, *, shop_id: UUID) -> None:
         """Recompute daily aggregate metrics without locking operational bookings."""
-        bookings = list(
-            self.db.scalars(select(Booking).where(Booking.shop_id == shop_id)).all()
-        )
+        bookings = list(self.db.scalars(select(Booking).where(Booking.shop_id == shop_id)).all())
         payments = list(
             self.db.scalars(
                 select(Payment).where(
@@ -841,29 +822,17 @@ class AdminAnalyticsService:
             ).all()
         )
         ledger_verified_revenue = sum(
-            (
-                e.amount
-                for e in ledger_entries
-                if start_d <= e.created_at.date() <= end_d
-            ),
+            (e.amount for e in ledger_entries if start_d <= e.created_at.date() <= end_d),
             Decimal("0.00"),
         )
 
         # Popular services, hair models, and peak hours
-        bookings = list(
-            self.db.scalars(
-                select(Booking).where(Booking.shop_id == shop_id)
-            ).all()
-        )
-        filtered_bookings = [
-            b for b in bookings if start_d <= b.start_at.date() <= end_d
-        ]
+        bookings = list(self.db.scalars(select(Booking).where(Booking.shop_id == shop_id)).all())
+        filtered_bookings = [b for b in bookings if start_d <= b.start_at.date() <= end_d]
         booking_ids = {b.id for b in filtered_bookings}
 
         items = list(
-            self.db.scalars(
-                select(BookingItem).where(BookingItem.shop_id == shop_id)
-            ).all()
+            self.db.scalars(select(BookingItem).where(BookingItem.shop_id == shop_id)).all()
         )
         service_counts: dict[tuple[UUID, str], dict[str, Any]] = defaultdict(
             lambda: {"count": 0, "revenue": Decimal("0.00")}
@@ -906,9 +875,9 @@ class AdminAnalyticsService:
 
         popular_hair_models = [
             PopularHairModelMetric(model_name=name, booking_count=cnt)
-            for name, cnt in sorted(
-                hair_model_counts.items(), key=lambda kv: kv[1], reverse=True
-            )[:10]
+            for name, cnt in sorted(hair_model_counts.items(), key=lambda kv: kv[1], reverse=True)[
+                :10
+            ]
         ]
         peak_hours = [
             PeakHourMetric(hour_of_day=hr, booking_count=cnt)
@@ -932,18 +901,12 @@ class AdminAnalyticsService:
 
     def get_staff_performance(self, *, shop_id: UUID) -> StaffPerformanceResponse:
         staff_list = list(
-            self.db.scalars(
-                select(StaffProfile).where(StaffProfile.shop_id == shop_id)
-            ).all()
+            self.db.scalars(select(StaffProfile).where(StaffProfile.shop_id == shop_id)).all()
         )
-        bookings = list(
-            self.db.scalars(select(Booking).where(Booking.shop_id == shop_id)).all()
-        )
+        bookings = list(self.db.scalars(select(Booking).where(Booking.shop_id == shop_id)).all())
         reviews = list(
             self.db.scalars(
-                select(Review).where(
-                    Review.shop_id == shop_id, Review.status == "published"
-                )
+                select(Review).where(Review.shop_id == shop_id, Review.status == "published")
             ).all()
         )
         booking_staff_map = {b.id: b.staff_profile_id for b in bookings}
@@ -953,23 +916,18 @@ class AdminAnalyticsService:
             sp_bookings = [b for b in bookings if b.staff_profile_id == sp.id]
             completed = sum(1 for b in sp_bookings if b.status == "completed")
             cancelled = sum(
-                1
-                for b in sp_bookings
-                if b.status in {"cancelled_by_customer", "cancelled_by_shop"}
+                1 for b in sp_bookings if b.status in {"cancelled_by_customer", "cancelled_by_shop"}
             )
             no_show = sum(1 for b in sp_bookings if b.status == "no_show")
             revenue = sum(
                 (b.subtotal_amount for b in sp_bookings if b.status == "completed"),
                 Decimal("0.00"),
             )
-            sp_reviews = [
-                r for r in reviews if booking_staff_map.get(r.booking_id) == sp.id
-            ]
+            sp_reviews = [r for r in reviews if booking_staff_map.get(r.booking_id) == sp.id]
             avg_rating = (
-                (
-                    Decimal(sum(r.rating for r in sp_reviews))
-                    / Decimal(len(sp_reviews))
-                ).quantize(Decimal("0.01"))
+                (Decimal(sum(r.rating for r in sp_reviews)) / Decimal(len(sp_reviews))).quantize(
+                    Decimal("0.01")
+                )
                 if sp_reviews
                 else None
             )
@@ -997,12 +955,7 @@ class AdminAnalyticsService:
         )
         user_ids = [a.customer_user_id for a in accounts[:10]]
         users_by_id = (
-            {
-                u.id: u
-                for u in self.db.scalars(
-                    select(User).where(User.id.in_(user_ids))
-                ).all()
-            }
+            {u.id: u for u in self.db.scalars(select(User).where(User.id.in_(user_ids))).all()}
             if user_ids
             else {}
         )
@@ -1059,9 +1012,7 @@ class AdminAnalyticsService:
                 reward_title=rewards.get(rid, "Reward"),
                 redemption_count=cnt,
             )
-            for rid, cnt in sorted(
-                redemption_counts.items(), key=lambda kv: kv[1], reverse=True
-            )
+            for rid, cnt in sorted(redemption_counts.items(), key=lambda kv: kv[1], reverse=True)
         ]
         return ShopLoyaltyAnalyticsResponse(
             shop_id=shop_id,
@@ -1075,22 +1026,15 @@ class AdminAnalyticsService:
     def get_platform_overview(self) -> PlatformAnalyticsOverviewResponse:
         total_shops = self.db.scalar(select(func.count(Shop.id))) or 0
         approved_shops = (
-            self.db.scalar(
-                select(func.count(Shop.id)).where(Shop.approval_status == "approved")
-            )
+            self.db.scalar(select(func.count(Shop.id)).where(Shop.approval_status == "approved"))
             or 0
         )
         suspended_shops = (
-            self.db.scalar(
-                select(func.count(Shop.id)).where(Shop.approval_status == "suspended")
-            )
+            self.db.scalar(select(func.count(Shop.id)).where(Shop.approval_status == "suspended"))
             or 0
         )
         completed_bookings = (
-            self.db.scalar(
-                select(func.count(Booking.id)).where(Booking.status == "completed")
-            )
-            or 0
+            self.db.scalar(select(func.count(Booking.id)).where(Booking.status == "completed")) or 0
         )
         cancelled_bookings = (
             self.db.scalar(
@@ -1101,10 +1045,7 @@ class AdminAnalyticsService:
             or 0
         )
         no_show_bookings = (
-            self.db.scalar(
-                select(func.count(Booking.id)).where(Booking.status == "no_show")
-            )
-            or 0
+            self.db.scalar(select(func.count(Booking.id)).where(Booking.status == "no_show")) or 0
         )
         gross_volume = self.db.scalar(
             select(func.coalesce(func.sum(Payment.gross_amount), Decimal("0.00"))).where(
@@ -1241,9 +1182,7 @@ class AdminAnalyticsService:
                 writer.writerow(
                     [
                         str(log.id),
-                        f"user_{str(log.actor_user_id)[:6]}***"
-                        if log.actor_user_id
-                        else "system",
+                        f"user_{str(log.actor_user_id)[:6]}***" if log.actor_user_id else "system",
                         log.action,
                         log.entity_type,
                         log.entity_id,
@@ -1276,9 +1215,7 @@ class AdminAnalyticsService:
             expires_ts=expires_ts,
             secret=self.settings.media_signing_secret,
         )
-        download_url = (
-            f"/api/v1/admin/exports/{job.id}/download?expires={expires_ts}&token={sig}"
-        )
+        download_url = f"/api/v1/admin/exports/{job.id}/download?expires={expires_ts}&token={sig}"
 
         self._record_audit(
             actor_user_id=actor_user_id,

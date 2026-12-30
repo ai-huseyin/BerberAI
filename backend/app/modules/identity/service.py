@@ -12,7 +12,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.api_standards import AppAPIError
-from app.core.config import Settings
+from app.core.config import AppEnv, Settings
 from app.modules.identity.models import (
     AccountDeletionRequest,
     MfaEnrollment,
@@ -39,6 +39,7 @@ from app.modules.identity.schemas import (
     OidcStartResponse,
     OtpPurpose,
     OtpRequestResponse,
+    RegisterRole,
     SessionSummaryResponse,
     StepUpResponse,
     TokenPairResponse,
@@ -53,8 +54,10 @@ from app.modules.identity.security import (
     generate_totp_secret,
     hash_password,
     hmac_hash,
+    mask_email,
     mask_phone,
     normalize_e164_phone,
+    normalize_email,
     verify_password,
     verify_totp_code,
 )
@@ -167,6 +170,7 @@ class IdentityService:
             masked_phone=challenge.masked_phone,
             expires_at=expires_at,
             resend_available_at=resend_at,
+            dev_otp_code=code if self._settings.app_env == AppEnv.DEVELOPMENT else None,
         )
 
     def _consume_otp_challenge(
@@ -342,6 +346,145 @@ class IdentityService:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 code="INVALID_CREDENTIALS",
                 message="Invalid phone or password.",
+            )
+
+        return self._issue_session_tokens(
+            user_id=user.id,
+            device_id=device_id,
+            device_name=device_name,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            now=current,
+        )
+
+    def register_with_email(
+        self,
+        *,
+        raw_email: str,
+        password: str,
+        display_name: str,
+        role: RegisterRole,
+        device_id: str,
+        device_name: str,
+        ip_address: str,
+        user_agent: str | None,
+        now: datetime | None = None,
+    ) -> TokenPairResponse:
+        current = now or datetime.now(UTC)
+        ip_hash = hmac_hash(self._settings.otp_hmac_secret, ip_address)
+        self._rate_limiter.check_and_record(key=ip_hash, rule=LOGIN_IP_RULE, now=current)
+
+        email = normalize_email(raw_email)
+        email_hash = hmac_hash(self._settings.otp_hmac_secret, f"email:{email}")
+
+        existing = self._db.scalar(
+            select(UserIdentity).where(
+                UserIdentity.provider == "email",
+                UserIdentity.identifier_hash == email_hash,
+            )
+        )
+        if existing is not None:
+            raise AppAPIError(
+                status_code=status.HTTP_409_CONFLICT,
+                code="EMAIL_ALREADY_REGISTERED",
+                message="An account with this email already exists.",
+            )
+
+        pw_hash = hash_password(password)
+        user = User(
+            display_name=display_name.strip()[:120] or "Barber User",
+            status="active",
+        )
+        self._db.add(user)
+        self._db.flush()
+
+        self._db.add(
+            UserIdentity(
+                user_id=user.id,
+                provider="email",
+                identifier_hash=email_hash,
+                masked_identifier=mask_email(email)[:64],
+                verified_at=current,
+                created_at=current,
+            )
+        )
+        self._db.add(
+            UserCredential(
+                user_id=user.id,
+                password_hash=pw_hash,
+                updated_at=current,
+            )
+        )
+        self._db.add(
+            PlatformRole(
+                user_id=user.id,
+                role=role.value,
+                created_at=current,
+            )
+        )
+        self._db.flush()
+
+        return self._issue_session_tokens(
+            user_id=user.id,
+            device_id=device_id,
+            device_name=device_name,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            now=current,
+        )
+
+    def login_with_email(
+        self,
+        *,
+        raw_email: str,
+        password: str,
+        device_id: str,
+        device_name: str,
+        ip_address: str,
+        user_agent: str | None,
+        now: datetime | None = None,
+    ) -> TokenPairResponse:
+        current = now or datetime.now(UTC)
+        ip_hash = hmac_hash(self._settings.otp_hmac_secret, ip_address)
+        self._rate_limiter.check_and_record(key=ip_hash, rule=LOGIN_IP_RULE, now=current)
+
+        try:
+            email = normalize_email(raw_email)
+        except AppAPIError as exc:
+            raise AppAPIError(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                code="INVALID_CREDENTIALS",
+                message="Invalid email or password.",
+            ) from exc
+
+        email_hash = hmac_hash(self._settings.otp_hmac_secret, f"email:{email}")
+        identity = self._db.scalar(
+            select(UserIdentity).where(
+                UserIdentity.provider == "email",
+                UserIdentity.identifier_hash == email_hash,
+            )
+        )
+        if identity is None:
+            raise AppAPIError(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                code="INVALID_CREDENTIALS",
+                message="Invalid email or password.",
+            )
+
+        user = self._db.scalar(select(User).where(User.id == identity.user_id))
+        cred = self._db.scalar(
+            select(UserCredential).where(UserCredential.user_id == identity.user_id)
+        )
+        if (
+            user is None
+            or user.status != "active"
+            or cred is None
+            or not verify_password(password, cred.password_hash)
+        ):
+            raise AppAPIError(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                code="INVALID_CREDENTIALS",
+                message="Invalid email or password.",
             )
 
         return self._issue_session_tokens(
@@ -542,6 +685,24 @@ class IdentityService:
                         created_at=current,
                     )
                 )
+
+        if claims.intended_role == "barber":
+            has_barber = self._db.scalar(
+                select(PlatformRole).where(
+                    PlatformRole.user_id == user.id,
+                    PlatformRole.role == "barber",
+                    PlatformRole.revoked_at.is_(None),
+                )
+            )
+            if has_barber is None:
+                self._db.add(
+                    PlatformRole(
+                        user_id=user.id,
+                        role="barber",
+                        created_at=current,
+                    )
+                )
+                self._db.flush()
 
         return self._issue_session_tokens(
             user_id=user.id,

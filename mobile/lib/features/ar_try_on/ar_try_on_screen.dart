@@ -1,10 +1,16 @@
+import 'dart:typed_data';
+
+import 'package:barber_platform_mobile/core/media/photo_picker.dart';
 import 'package:barber_platform_mobile/core/permissions/permission_handler.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/core/widgets/async_state_view.dart';
+import 'package:barber_platform_mobile/features/ar_try_on/ar_camera_preview.dart';
+import 'package:barber_platform_mobile/features/ar_try_on/ar_hair_painter.dart';
 import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_engine.dart';
 import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_models.dart';
 import 'package:barber_platform_mobile/features/ar_try_on/ar_try_on_repository.dart';
 import 'package:barber_platform_mobile/features/style_assistant/style_assistant_models.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 class ArTryOnScreen extends StatefulWidget {
@@ -40,14 +46,31 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
   bool _consentAccepted = false;
   bool _hasCameraPermission = false;
   bool _previewStarted = false;
+  bool _isStartingCamera = false;
   bool _savedWithExplicitConfirmation = false;
 
+  final ArWebCameraController _webCameraController = ArWebCameraController();
+  late final PhotoPickerGateway _photoPicker = createPlatformPhotoPicker();
   ArPreviewTransform? _transform;
+  Uint8List? _uploadedPhotoBytes;
+  double _manualOffsetX = 0.0;
+  double _manualOffsetY = 0.0;
+  double _manualScale = 1.0;
+  double _manualRotation = 0.0;
+  double _hairOpacity = 0.88;
+  Color _selectedHairColor = const Color(0xFF1F2233);
+  bool _mirrorCamera = true;
 
   @override
   void initState() {
     super.initState();
     _loadAssets();
+  }
+
+  @override
+  void dispose() {
+    _webCameraController.stop();
+    super.dispose();
   }
 
   Future<void> _loadAssets() async {
@@ -70,13 +93,19 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
   }
 
   Future<void> _startArPreview() async {
-    if (!_consentAccepted) return;
+    if (!_consentAccepted || _isStartingCamera) return;
+
+    setState(() => _isStartingCamera = true);
 
     final gateway = widget.permissionGateway;
     bool granted = true;
     if (gateway != null) {
       final status = await gateway.request(PermissionType.camera);
       granted = status == PermissionOutcome.granted;
+    }
+
+    if (granted && kIsWeb && widget.deviceCapabilities.isHardwareTierSupported) {
+      granted = await _webCameraController.start();
     }
 
     SyntheticArFrame? frame;
@@ -90,8 +119,13 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
       frame: frame,
     );
 
+    if (!transform.liveArActive) {
+      _webCameraController.stop();
+    }
+
     if (!mounted) return;
     setState(() {
+      _isStartingCamera = false;
       _hasCameraPermission = granted;
       _previewStarted = true;
       _transform = transform;
@@ -110,6 +144,7 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
   }
 
   void _activateStaticFallback() {
+    _webCameraController.stop();
     final transform = widget.engine.evaluate(
       hasCameraPermission: false,
       capabilities: widget.deviceCapabilities,
@@ -118,6 +153,26 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
       _previewStarted = true;
       _hasCameraPermission = false;
       _transform = transform;
+    });
+  }
+
+  Future<void> _pickPhoto({required bool fromCamera}) async {
+    final picked = await _photoPicker.pickImage(fromCamera: fromCamera);
+    if (picked == null || !mounted) return;
+    _webCameraController.stop();
+    final transform = widget.engine.evaluate(
+      hasCameraPermission: false,
+      capabilities: widget.deviceCapabilities,
+    );
+    setState(() {
+      _uploadedPhotoBytes = picked.bytes;
+      _previewStarted = true;
+      _hasCameraPermission = false;
+      _transform = transform;
+      _manualOffsetX = 0.0;
+      _manualOffsetY = -18.0;
+      _manualScale = 1.15;
+      _manualRotation = 0.0;
     });
   }
 
@@ -161,7 +216,7 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AR Saç Modeli Deneme')),
+      appBar: AppBar(title: const Text('AI Saç Modeli Deneme')),
       body: AsyncStateView(
         state: _viewState,
         onRetry: _loadAssets,
@@ -220,16 +275,31 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
               runSpacing: AppSpacing.sm,
               children: [
                 FilledButton.icon(
+                  key: const Key('ar-upload-photo-button'),
+                  onPressed: () => _pickPhoto(fromCamera: false),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Fotoğraf Yükle'),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('ar-capture-photo-button'),
+                  onPressed: () => _pickPhoto(fromCamera: true),
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: const Text('Fotoğraf Çek'),
+                ),
+                FilledButton.icon(
                   key: const Key('ar-start-button'),
-                  onPressed: _consentAccepted ? _startArPreview : null,
+                  onPressed:
+                      (_consentAccepted && !_isStartingCamera) ? _startArPreview : null,
                   icon: const Icon(Icons.videocam_outlined),
-                  label: const Text('Canlı AR Başlat'),
+                  label: Text(
+                    _isStartingCamera ? 'Kamera Açılıyor...' : 'Canlı AR Başlat',
+                  ),
                 ),
                 OutlinedButton.icon(
                   key: const Key('ar-static-fallback-button'),
                   onPressed: _activateStaticFallback,
-                  icon: const Icon(Icons.image_outlined),
-                  label: const Text('Kamerasız Statik Önizleme'),
+                  icon: const Icon(Icons.face_retouching_natural),
+                  label: const Text('Stüdyo Portre Önizleme'),
                 ),
               ],
             ),
@@ -241,6 +311,19 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
 
   Widget _buildPreviewStage(ArPreviewTransform transform) {
     final selected = _selectedAsset;
+    final useLiveWebCamera =
+        kIsWeb && transform.liveArActive && _hasCameraPermission && _webCameraController.isActive;
+    final webCameraError = _webCameraController.lastError;
+    final bannerLines = <String>[
+      ...transform.warnings,
+      if (!transform.liveArActive && webCameraError != null) webCameraError,
+    ];
+    final effectiveOffsetX = transform.offsetX + _manualOffsetX;
+    final effectiveOffsetY = transform.offsetY + _manualOffsetY;
+    final effectiveScale = transform.scale * _manualScale;
+    final effectiveRotation = transform.rotationRadians + _manualRotation;
+    final hasUploadedPhoto = _uploadedPhotoBytes != null;
+
     return Card(
       key: const Key('ar-preview-stage'),
       child: Padding(
@@ -251,22 +334,32 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
             Row(
               children: [
                 Icon(
-                  transform.liveArActive
-                      ? Icons.center_focus_strong
-                      : Icons.layers_outlined,
+                  hasUploadedPhoto
+                      ? Icons.auto_awesome
+                      : (transform.liveArActive
+                          ? Icons.center_focus_strong
+                          : Icons.face_retouching_natural),
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
-                    transform.liveArActive
-                        ? 'Canlı AR Önizleme Aktif (${widget.deviceCapabilities.measuredFps.toStringAsFixed(0)} FPS)'
-                        : 'Statik 2D Fallback Modu',
+                    hasUploadedPhoto
+                        ? 'Fotoğraf Üzerinde AI Saç Deneme'
+                        : (transform.liveArActive
+                            ? 'Canlı AR Önizleme Aktif (${widget.deviceCapabilities.measuredFps.toStringAsFixed(0)} FPS)'
+                            : 'AI Saç Modeli Stüdyo Önizleme'),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
+                if (hasUploadedPhoto)
+                  TextButton.icon(
+                    onPressed: () => setState(() => _uploadedPhotoBytes = null),
+                    icon: const Icon(Icons.close, size: 16),
+                    label: const Text('Fotoğrafı Kaldır'),
+                  ),
               ],
             ),
-            if (!transform.liveArActive || transform.warnings.isNotEmpty) ...[
+            if (!hasUploadedPhoto && (!transform.liveArActive || bannerLines.isNotEmpty)) ...[
               const SizedBox(height: AppSpacing.xs),
               Container(
                 key: const Key('ar-fallback-banner'),
@@ -277,37 +370,263 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  transform.warnings.join('\n'),
+                  bannerLines.isEmpty
+                      ? 'Gerçekçi stüdyo portresi üzerinde saç modelini inceleyebilir veya kendi fotoğrafınızı yükleyebilirsiniz.'
+                      : bannerLines.join('\n'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
             ],
             const SizedBox(height: AppSpacing.md),
             Center(
-              child: Container(
-                width: 220,
-                height: 220,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                ),
-                child: CustomPaint(
-                  painter: _ArHairOverlayPainter(
-                    styleCode: selected?.styleCode ?? 'taper_fade_textured',
-                    offsetX: transform.offsetX,
-                    offsetY: transform.offsetY,
-                    rotationRadians: transform.rotationRadians,
-                    liveArActive: transform.liveArActive && _hasCameraPermission,
-                  ),
-                ),
+              child: GestureDetector(
+                key: const Key('ar-hair-gesture-area'),
+                behavior: HitTestBehavior.opaque,
+                onPanUpdate: (details) {
+                  setState(() {
+                    _manualOffsetX =
+                        (_manualOffsetX + details.delta.dx).clamp(-140.0, 140.0);
+                    _manualOffsetY =
+                        (_manualOffsetY + details.delta.dy).clamp(-160.0, 160.0);
+                  });
+                },
+                child: hasUploadedPhoto
+                    ? Container(
+                        key: const Key('ar-uploaded-photo-stack'),
+                        width: 260,
+                        height: 320,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Transform.flip(
+                                flipX: _mirrorCamera,
+                                child: Image.memory(
+                                  _uploadedPhotoBytes!,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              IgnorePointer(
+                                child: CustomPaint(
+                                  painter: ArHairOverlayPainter(
+                                    styleCode:
+                                        selected?.styleCode ?? 'taper_fade_textured',
+                                    offsetX: effectiveOffsetX,
+                                    offsetY: effectiveOffsetY,
+                                    scale: effectiveScale,
+                                    opacity: _hairOpacity,
+                                    rotationRadians: effectiveRotation,
+                                    liveArActive: true,
+                                    showHeadSilhouette: false,
+                                    hairColor: _selectedHairColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : useLiveWebCamera
+                    ? Container(
+                        key: const Key('ar-live-camera-stack'),
+                        width: 260,
+                        height: 320,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Transform.flip(
+                                key: const Key('ar-mirrored-camera'),
+                                flipX: _mirrorCamera,
+                                child: _webCameraController.buildPreview(),
+                              ),
+                              IgnorePointer(
+                                child: CustomPaint(
+                                  painter: ArHairOverlayPainter(
+                                    styleCode:
+                                        selected?.styleCode ?? 'taper_fade_textured',
+                                    offsetX: effectiveOffsetX,
+                                    offsetY: effectiveOffsetY,
+                                    scale: effectiveScale,
+                                    opacity: _hairOpacity,
+                                    rotationRadians: effectiveRotation,
+                                    liveArActive: true,
+                                    showHeadSilhouette: false,
+                                    hairColor: _selectedHairColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : Container(
+                        width: 260,
+                        height: 300,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          color: Theme.of(context).colorScheme.surfaceContainerLow,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: CustomPaint(
+                            painter: ArHairOverlayPainter(
+                              styleCode:
+                                  selected?.styleCode ?? 'taper_fade_textured',
+                              offsetX: effectiveOffsetX,
+                              offsetY: effectiveOffsetY,
+                              scale: effectiveScale,
+                              opacity: _hairOpacity,
+                              rotationRadians: effectiveRotation,
+                              liveArActive:
+                                  transform.liveArActive && _hasCameraPermission,
+                              showHeadSilhouette: true,
+                              hairColor: _selectedHairColor,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Center(
+              child: Text(
+                'Saç modelini sürükleyerek kafanıza oturtun',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
+                const SizedBox(width: 68, child: Text('Boyut')),
+                Expanded(
+                  child: Slider(
+                    key: const Key('ar-scale-slider'),
+                    min: 0.5,
+                    max: 2.0,
+                    value: _manualScale,
+                    onChanged: (value) => setState(() => _manualScale = value),
+                  ),
+                ),
+                SizedBox(
+                  width: 46,
+                  child: Text(
+                    '${(_manualScale * 100).round()}%',
+                    textAlign: TextAlign.end,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                const SizedBox(width: 68, child: Text('Döndürme')),
+                Expanded(
+                  child: Slider(
+                    key: const Key('ar-rotation-slider'),
+                    min: -0.45,
+                    max: 0.45,
+                    value: _manualRotation,
+                    onChanged: (value) => setState(() => _manualRotation = value),
+                  ),
+                ),
+                SizedBox(
+                  width: 46,
+                  child: Text(
+                    '${(_manualRotation * 57.3).round()}°',
+                    textAlign: TextAlign.end,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                const SizedBox(width: 68, child: Text('Opaklık')),
+                Expanded(
+                  child: Slider(
+                    key: const Key('ar-opacity-slider'),
+                    min: 0.2,
+                    max: 1.0,
+                    value: _hairOpacity,
+                    onChanged: (value) => setState(() => _hairOpacity = value),
+                  ),
+                ),
+                SizedBox(
+                  width: 46,
+                  child: Text(
+                    '${(_hairOpacity * 100).round()}%',
+                    textAlign: TextAlign.end,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Saç Rengi:', style: Theme.of(context).textTheme.bodySmall),
+                for (final entry in const <({String label, Color color})>[
+                  (label: 'Siyah', color: Color(0xFF1F2233)),
+                  (label: 'Koyu Kahve', color: Color(0xFF3E2723)),
+                  (label: 'Kestane', color: Color(0xFF6D4C41)),
+                  (label: 'Küllü Sarı', color: Color(0xFF8D7B5A)),
+                  (label: 'Gümüş', color: Color(0xFF8A9199)),
+                ])
+                  ChoiceChip(
+                    label: Text(entry.label),
+                    selected: _selectedHairColor == entry.color,
+                    avatar: CircleAvatar(backgroundColor: entry.color, radius: 7),
+                    onSelected: (_) => setState(() => _selectedHairColor = entry.color),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                FilterChip(
+                  key: const Key('ar-mirror-toggle'),
+                  selected: _mirrorCamera,
+                  avatar: const Icon(Icons.flip, size: 18),
+                  label: const Text('Aynalı Görünüm'),
+                  onSelected: (value) => setState(() => _mirrorCamera = value),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('ar-reset-adjustments-button'),
+                  onPressed: () {
+                    setState(() {
+                      _manualOffsetX = 0.0;
+                      _manualOffsetY = 0.0;
+                      _manualScale = 1.0;
+                      _manualRotation = 0.0;
+                      _hairOpacity = 0.88;
+                    });
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Konumu Sıfırla'),
+                ),
                 OutlinedButton.icon(
                   key: const Key('ar-save-request-button'),
                   onPressed: _requestExplicitSave,
@@ -327,6 +646,7 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
   }
 
   Widget _buildAssetSelector() {
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -338,18 +658,65 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: _assets.map((asset) {
-                final selected = _selectedAsset?.styleCode == asset.styleCode;
-                return ChoiceChip(
-                  key: Key('ar-asset-${asset.styleCode}'),
-                  label: Text(asset.styleName),
-                  selected: selected,
-                  onSelected: (_) => setState(() => _selectedAsset = asset),
-                );
-              }).toList(),
+            SizedBox(
+              height: 108,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _assets.length,
+                separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (context, index) {
+                  final asset = _assets[index];
+                  final selected = _selectedAsset?.styleCode == asset.styleCode;
+                  return InkWell(
+                    key: Key('ar-asset-${asset.styleCode}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => _selectedAsset = asset),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 112,
+                      padding: const EdgeInsets.all(AppSpacing.xs),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? colorScheme.primaryContainer
+                            : colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: selected
+                              ? colorScheme.primary
+                              : colorScheme.outlineVariant,
+                          width: selected ? 2 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 56,
+                            height: 46,
+                            child: CustomPaint(
+                              painter: ArHairThumbnailPainter(
+                                styleCode: asset.styleCode,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            asset.styleName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
             if (_selectedAsset != null) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -402,64 +769,5 @@ class _ArTryOnScreenState extends State<ArTryOnScreen> {
         ),
       ),
     );
-  }
-}
-
-class _ArHairOverlayPainter extends CustomPainter {
-  _ArHairOverlayPainter({
-    required this.styleCode,
-    required this.offsetX,
-    required this.offsetY,
-    required this.rotationRadians,
-    required this.liveArActive,
-  });
-
-  final String styleCode;
-  final double offsetX;
-  final double offsetY;
-  final double rotationRadians;
-  final bool liveArActive;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2 + 12);
-    final headPaint = Paint()
-      ..color = liveArActive ? const Color(0xFFD6B99B) : const Color(0xFFBDBDBD)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
-
-    // Synthetic neutral head silhouette (no real face/biometrics).
-    canvas.drawOval(
-      Rect.fromCenter(center: center, width: 92, height: 118),
-      headPaint,
-    );
-
-    canvas.save();
-    canvas.translate(center.dx + offsetX, center.dy - 44 + offsetY);
-    canvas.rotate(rotationRadians);
-
-    final hairPaint = Paint()
-      ..color = const Color(0xFF2B2D42)
-      ..style = PaintingStyle.fill;
-
-    final hairRect = Rect.fromCenter(
-      center: Offset.zero,
-      width: styleCode.contains('buzz') ? 88 : 102,
-      height: styleCode.contains('layered') ? 60 : 44,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(hairRect, const Radius.circular(22)),
-      hairPaint,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _ArHairOverlayPainter oldDelegate) {
-    return oldDelegate.styleCode != styleCode ||
-        oldDelegate.offsetX != offsetX ||
-        oldDelegate.offsetY != offsetY ||
-        oldDelegate.rotationRadians != rotationRadians ||
-        oldDelegate.liveArActive != liveArActive;
   }
 }

@@ -34,6 +34,8 @@ void main() {
     final materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(materialApp.themeMode, equals(ThemeMode.dark));
     expect(find.text('Barber Platform'), findsOneWidget);
-    expect(find.byKey(const Key('login-phone-field')), findsOneWidget);
+    expect(find.byKey(const Key('login-email-field')), findsOneWidget);
+    expect(find.byKey(const Key('login-password-field')), findsOneWidget);
+    expect(find.byKey(const Key('login-role-selector')), findsOneWidget);
   });
 }

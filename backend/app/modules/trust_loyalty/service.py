@@ -1194,9 +1194,7 @@ class TrustLoyaltyService:
 
         account = self._get_or_create_loyalty_account(booking.shop_id, customer_user_id)
         locked_account = self.db.scalar(
-            select(LoyaltyAccount)
-            .where(LoyaltyAccount.id == account.id)
-            .with_for_update()
+            select(LoyaltyAccount).where(LoyaltyAccount.id == account.id).with_for_update()
         )
         if locked_account is not None:
             account = locked_account

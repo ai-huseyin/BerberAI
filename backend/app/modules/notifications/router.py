@@ -38,9 +38,7 @@ from app.modules.notifications.service import NotificationService, WaitlistServi
 
 notifications_router = APIRouter(prefix="/notifications", tags=["notifications"])
 waitlist_router = APIRouter(prefix="/waitlist", tags=["waitlist"])
-admin_notifications_router = APIRouter(
-    prefix="/admin/notifications", tags=["admin-notifications"]
-)
+admin_notifications_router = APIRouter(prefix="/admin/notifications", tags=["admin-notifications"])
 
 _DEFAULT_PUSH_PROVIDER = InMemoryPushProvider()
 _DEFAULT_SMS_PROVIDER = InMemoryNotificationSmsProvider()

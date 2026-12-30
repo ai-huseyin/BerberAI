@@ -24,8 +24,29 @@ _E164_RE = re.compile(r"^\+[1-9]\d{6,14}$")
 _TR_LOCAL_05_RE = re.compile(r"^0(5\d{9})$")
 _TR_LOCAL_5_RE = re.compile(r"^(5\d{9})$")
 _STRIP_PHONE_RE = re.compile(r"[\s\-\(\)\.]+")
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _PASSWORD_HASHER = PasswordHasher(type=Type.ID)
+
+
+def normalize_email(raw_email: str) -> str:
+    """Normalize and validate an email address."""
+    cleaned = raw_email.strip().lower()
+    if not cleaned or len(cleaned) > 254 or not _EMAIL_RE.match(cleaned):
+        raise AppAPIError(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="INVALID_EMAIL",
+            message="Please provide a valid email address.",
+        )
+    return cleaned
+
+
+def mask_email(email: str) -> str:
+    """Mask an email address for safe display (e.g. a***@example.com)."""
+    local, _, domain = email.partition("@")
+    if len(local) <= 1:
+        return f"*@{domain}"
+    return f"{local[0]}***@{domain}"
 
 
 def normalize_e164_phone(raw_phone: str) -> str:

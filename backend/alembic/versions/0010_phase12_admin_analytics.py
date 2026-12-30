@@ -37,14 +37,10 @@ def upgrade() -> None:
         sa.Column("version", sa.Integer(), nullable=False),
         sa.Column("commission_rate", sa.Numeric(precision=5, scale=4), nullable=False),
         sa.Column("monthly_subscription_fee", sa.Numeric(precision=12, scale=2), nullable=False),
-        sa.Column(
-            "currency", sa.String(length=3), server_default=sa.text("'TRY'"), nullable=False
-        ),
+        sa.Column("currency", sa.String(length=3), server_default=sa.text("'TRY'"), nullable=False),
         sa.Column("effective_from", sa.DateTime(timezone=True), nullable=False),
         sa.Column("effective_to", sa.DateTime(timezone=True), nullable=True),
-        sa.Column(
-            "is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False
-        ),
+        sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False),
         sa.Column("change_reason", sa.String(length=500), nullable=False),
         sa.Column("created_by_user_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column(
@@ -122,13 +118,9 @@ def upgrade() -> None:
         sa.Column("expected_amount", sa.Numeric(precision=12, scale=2), nullable=False),
         sa.Column("actual_amount", sa.Numeric(precision=12, scale=2), nullable=False),
         sa.Column("delta_amount", sa.Numeric(precision=12, scale=2), nullable=False),
-        sa.Column(
-            "currency", sa.String(length=3), server_default=sa.text("'TRY'"), nullable=False
-        ),
+        sa.Column("currency", sa.String(length=3), server_default=sa.text("'TRY'"), nullable=False),
         sa.Column("details", sa.String(length=500), nullable=False),
-        sa.Column(
-            "status", sa.String(length=24), server_default=sa.text("'open'"), nullable=False
-        ),
+        sa.Column("status", sa.String(length=24), server_default=sa.text("'open'"), nullable=False),
         sa.Column("resolution_note", sa.String(length=500), nullable=True),
         sa.Column("resolved_by_user_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("resolved_at", sa.DateTime(timezone=True), nullable=True),
@@ -171,9 +163,7 @@ def upgrade() -> None:
         sa.Column("category", sa.String(length=32), nullable=False),
         sa.Column("subject", sa.String(length=160), nullable=False),
         sa.Column("description", sa.String(length=1000), nullable=False),
-        sa.Column(
-            "status", sa.String(length=24), server_default=sa.text("'open'"), nullable=False
-        ),
+        sa.Column("status", sa.String(length=24), server_default=sa.text("'open'"), nullable=False),
         sa.Column("assigned_to_user_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("resolution_note", sa.String(length=500), nullable=True),
         sa.Column("resolved_by_user_id", postgresql.UUID(as_uuid=True), nullable=True),
@@ -219,9 +209,7 @@ def upgrade() -> None:
         sa.Column("signal_type", sa.String(length=64), nullable=False),
         sa.Column("severity", sa.String(length=16), nullable=False),
         sa.Column("evidence", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
-        sa.Column(
-            "status", sa.String(length=24), server_default=sa.text("'open'"), nullable=False
-        ),
+        sa.Column("status", sa.String(length=24), server_default=sa.text("'open'"), nullable=False),
         sa.Column("resolution_note", sa.String(length=500), nullable=True),
         sa.Column("resolved_by_user_id", postgresql.UUID(as_uuid=True), nullable=True),
         sa.Column("resolved_at", sa.DateTime(timezone=True), nullable=True),
@@ -264,9 +252,7 @@ def upgrade() -> None:
         sa.Column("cancelled_bookings", sa.Integer(), nullable=False),
         sa.Column("no_show_bookings", sa.Integer(), nullable=False),
         sa.Column("gross_revenue", sa.Numeric(precision=12, scale=2), nullable=False),
-        sa.Column(
-            "currency", sa.String(length=3), server_default=sa.text("'TRY'"), nullable=False
-        ),
+        sa.Column("currency", sa.String(length=3), server_default=sa.text("'TRY'"), nullable=False),
         sa.Column(
             "updated_at",
             sa.DateTime(timezone=True),

@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
+import 'package:barber_platform_mobile/core/media/photo_picker.dart';
 import 'package:barber_platform_mobile/core/permissions/permission_handler.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/core/widgets/async_state_view.dart';
+import 'package:barber_platform_mobile/features/ar_try_on/ar_hair_painter.dart';
 import 'package:barber_platform_mobile/features/style_assistant/on_device_style_analyzer.dart';
 import 'package:barber_platform_mobile/features/style_assistant/style_assistant_models.dart';
 import 'package:barber_platform_mobile/features/style_assistant/style_assistant_repository.dart';
@@ -39,6 +43,8 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
   bool _cameraDenied = false;
   bool _analyzing = false;
   OnDeviceAnalysisResult? _analysisResult;
+  Uint8List? _selectedPhotoBytes;
+  late final PhotoPickerGateway _photoPicker = createPlatformPhotoPicker();
 
   FaceShape _selectedFaceShape = FaceShape.oval;
   HairTexture _selectedHairTexture = HairTexture.wavy;
@@ -126,6 +132,25 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
     });
   }
 
+  Future<void> _pickAndAnalyzePhoto({required bool fromCamera}) async {
+    final picked = await _photoPicker.pickImage(fromCamera: fromCamera);
+    if (picked == null || !mounted) return;
+    final result = widget.analyzer.analyzePhotoBytes(picked.bytes);
+    setState(() {
+      _selectedPhotoBytes = picked.bytes;
+      _analysisResult = result;
+      _selectedFaceShape = result.detectedFaceShape;
+      _selectedHairTexture = result.detectedHairTexture;
+      _recommendations = widget.analyzer.recommendLocally(
+        catalogue: _catalogue,
+        faceShape: result.detectedFaceShape,
+        hairTexture: result.detectedHairTexture,
+        preferredLength: _selectedLength,
+        maintenanceLevel: _selectedMaintenance,
+      );
+    });
+  }
+
   Future<void> _sendFeedback({
     required String styleCode,
     required bool helpful,
@@ -187,6 +212,78 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
                       'Fotoğraf sunucuya yüklenmez ve kalıcı saklanmaz • Yüz tanıma yapılmaz',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Card(
+              key: const Key('style-photo-analysis-card'),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Fotoğraf ile Yüz Şekli Analizi',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Fotoğrafınızı yükleyin veya kameradan çekin; yüz şekliniz cihaz içinde analiz edilip size en uygun modeller önerilsin.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        FilledButton.icon(
+                          key: const Key('style-upload-photo-button'),
+                          onPressed: () => _pickAndAnalyzePhoto(fromCamera: false),
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: const Text('Fotoğraf Yükle'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('style-capture-photo-button'),
+                          onPressed: () => _pickAndAnalyzePhoto(fromCamera: true),
+                          icon: const Icon(Icons.add_a_photo_outlined),
+                          label: const Text('Kameradan Çek'),
+                        ),
+                      ],
+                    ),
+                    if (_selectedPhotoBytes != null && _analysisResult != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              _selectedPhotoBytes!,
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Yüz Şekli: ${_analysisResult!.detectedFaceShape.label}',
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                Text(
+                                  'Saç Dokusu: ${_analysisResult!.detectedHairTexture.label} • Işık: ${_analysisResult!.lightingCondition.label}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -437,6 +534,16 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
           children: [
             Row(
               children: [
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: CustomPaint(
+                    painter: ArHairThumbnailPainter(
+                      styleCode: style.styleCode,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     style.name,
@@ -511,6 +618,13 @@ class _StyleAssistantScreenState extends State<StyleAssistantScreen> {
     return Card(
       child: ListTile(
         key: Key('gallery-item-${item.styleCode}'),
+        leading: SizedBox(
+          width: 48,
+          height: 48,
+          child: CustomPaint(
+            painter: ArHairThumbnailPainter(styleCode: item.styleCode),
+          ),
+        ),
         title: Text(item.name),
         subtitle: Text(
           '${item.shortDescription}\n~${item.estimatedDurationMinutes} dk • ${item.maintenanceLevel.label}',

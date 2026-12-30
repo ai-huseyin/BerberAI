@@ -57,18 +57,32 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         settings = get_settings()
 
+        path = request.url.path
+        if settings.app_env != AppEnv.PRODUCTION and path in (
+            "/docs",
+            "/docs/oauth2-redirect",
+            "/redoc",
+        ):
+            csp = (
+                "default-src 'self'; "
+                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+                "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; "
+                "img-src 'self' data: https://fastapi.tiangolo.com https://cdn.jsdelivr.net; "
+                "worker-src 'self' blob:; "
+                "frame-ancestors 'none'; base-uri 'self'"
+            )
+        else:
+            csp = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        response.headers.setdefault(
-            "Content-Security-Policy",
-            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-        )
+        response.headers.setdefault("Content-Security-Policy", csp)
         response.headers.setdefault(
             "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
         )
 
-        path = request.url.path
         if path.startswith(("/api/v1/auth", "/api/v1/payments", "/api/v1/admin")):
             response.headers.setdefault("Cache-Control", "no-store")
 

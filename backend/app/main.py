@@ -1,5 +1,9 @@
 """FastAPI application entrypoint for the Barber Platform modular monolith."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,6 +15,20 @@ from app.core.security_middleware import (
     ApiAbuseProtectionMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.db.session import init_db
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    if settings.app_env != AppEnv.TEST:
+        try:
+            init_db()
+        except Exception as exc:  # pragma: no cover - depends on external DB availability
+            logger.warning("Startup database initialization skipped: %s", exc)
+    yield
 
 
 def create_app() -> FastAPI:
@@ -26,10 +44,16 @@ def create_app() -> FastAPI:
         docs_url=None if is_prod else "/docs",
         redoc_url=None,
         openapi_url=None if is_prod else "/openapi.json",
+        lifespan=_lifespan,
+    )
+    cors_origins = (
+        list(dict.fromkeys([*settings.cors_allowed_origins, "*"]))
+        if settings.app_env == AppEnv.DEVELOPMENT
+        else settings.cors_allowed_origins
     )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_allowed_origins,
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=[

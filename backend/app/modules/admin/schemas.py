@@ -116,9 +116,7 @@ class DiscrepancyResolveRequest(BaseModel):
 
 class SupportTicketCreateRequest(BaseModel):
     shop_id: UUID | None = None
-    category: Literal[
-        "booking_issue", "payment_issue", "account_appeal", "shop_support", "other"
-    ]
+    category: Literal["booking_issue", "payment_issue", "account_appeal", "shop_support", "other"]
     subject: str = Field(min_length=3, max_length=160)
     description: str = Field(min_length=5, max_length=1000)
 

@@ -1,4 +1,7 @@
+import 'package:barber_platform_mobile/core/demo/demo_data_store.dart';
+import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 enum LocationSource { gps, manualPin, manualAddress }
 
@@ -26,11 +29,17 @@ class ShopManagementScreen extends StatefulWidget {
     this.gpsPermissionGranted = false,
     this.onSaveLocation,
     this.onCreateStaffInvite,
+    this.shopId = 'demo-shop-1',
+    this.apiClient,
+    this.isDemoMode = true,
   });
 
   final bool gpsPermissionGranted;
   final ValueChanged<ShopLocationDraft>? onSaveLocation;
   final ValueChanged<String>? onCreateStaffInvite;
+  final String shopId;
+  final ApiClient? apiClient;
+  final bool isDemoMode;
 
   @override
   State<ShopManagementScreen> createState() => _ShopManagementScreenState();
@@ -44,6 +53,10 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
   final _lonController = TextEditingController();
   late LocationSource _locationSource;
   String _selectedInviteRole = 'staff';
+  bool _savingLocation = false;
+  bool _creatingInvite = false;
+  ShopLocationDraft? _savedLocation;
+  final List<Map<String, String>> _invitations = [];
 
   @override
   void initState() {
@@ -51,6 +64,13 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
     _locationSource = widget.gpsPermissionGranted
         ? LocationSource.gps
         : LocationSource.manualAddress;
+    if (widget.isDemoMode) {
+      final store = DemoDataStore.instance;
+      _addressController.text = store.shopAddressLine;
+      _cityController.text = store.shopCity;
+      _districtController.text = store.shopDistrict;
+      _invitations.addAll(store.staffInvitations);
+    }
   }
 
   @override
@@ -63,7 +83,7 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
     super.dispose();
   }
 
-  void _saveLocation() {
+  Future<void> _saveLocation() async {
     final draft = ShopLocationDraft(
       addressLine: _addressController.text.trim(),
       city: _cityController.text.trim(),
@@ -73,12 +93,95 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
       longitude: double.tryParse(_lonController.text.trim()),
     );
     widget.onSaveLocation?.call(draft);
+
+    if (draft.addressLine.isEmpty || draft.city.isEmpty || draft.district.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lütfen açık adres, il ve ilçe alanlarını doldurun.')),
+      );
+      return;
+    }
+
+    setState(() => _savingLocation = true);
+    try {
+      if (widget.isDemoMode || widget.apiClient == null) {
+        DemoDataStore.instance.updateShopLocation(
+          source: _locationSource.name,
+          addressLine: draft.addressLine,
+          city: draft.city,
+          district: draft.district,
+        );
+      } else {
+        await widget.apiClient!.patchJson(
+          '/shops/${widget.shopId}',
+          body: <String, dynamic>{
+            'address_line': draft.addressLine,
+            'city': draft.city,
+            'district': draft.district,
+            if (draft.latitude != null) 'latitude': draft.latitude,
+            if (draft.longitude != null) 'longitude': draft.longitude,
+          },
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _savedLocation = draft;
+        _savingLocation = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Dükkan konumu başarıyla kaydedildi.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _savingLocation = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
+  Future<void> _createInvite() async {
+    widget.onCreateStaffInvite?.call(_selectedInviteRole);
+    setState(() => _creatingInvite = true);
+    try {
+      Map<String, String> invite;
+      if (widget.isDemoMode || widget.apiClient == null) {
+        invite = DemoDataStore.instance.createStaffInvite(role: _selectedInviteRole);
+      } else {
+        final json = await widget.apiClient!.postJson(
+          '/shops/${widget.shopId}/invitations',
+          body: <String, dynamic>{'role': _selectedInviteRole},
+        );
+        final token = (json['invite_token'] ?? json['token'] ?? '').toString();
+        final url = (json['invite_url'] ?? 'https://app.bladeandcrown.tr/davet/$token').toString();
+        invite = {
+          'token': token,
+          'role': _selectedInviteRole,
+          'url': url,
+          'expires': '72 saat',
+        };
+      }
+      if (!mounted) return;
+      setState(() {
+        _invitations.insert(0, invite);
+        _creatingInvite = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tek kullanımlık davet linki oluşturuldu.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _creatingInvite = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Shop & Staff Management')),
+      appBar: AppBar(title: const Text('Dükkan ve Personel Yönetimi')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -87,18 +190,18 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
               child: Padding(
                 padding: EdgeInsets.all(12),
                 child: Text(
-                  'GPS permission denied. Enter your shop address manually or drop a manual pin.',
+                  'GPS izni verilmedi. Dükkan adresinizi manuel girebilir veya harita pini ekleyebilirsiniz.',
                 ),
               ),
             ),
           const SizedBox(height: 12),
           DropdownButtonFormField<LocationSource>(
             value: _locationSource,
-            decoration: const InputDecoration(labelText: 'Location Source'),
+            decoration: const InputDecoration(labelText: 'Konum Kaynağı'),
             items: const [
               DropdownMenuItem(value: LocationSource.gps, child: Text('GPS')),
-              DropdownMenuItem(value: LocationSource.manualPin, child: Text('Manual Pin')),
-              DropdownMenuItem(value: LocationSource.manualAddress, child: Text('Manual Address')),
+              DropdownMenuItem(value: LocationSource.manualPin, child: Text('Manuel Pin')),
+              DropdownMenuItem(value: LocationSource.manualAddress, child: Text('Manuel Adres')),
             ],
             onChanged: (val) {
               if (val != null) {
@@ -106,43 +209,63 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
               }
             },
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: _addressController,
-            decoration: const InputDecoration(labelText: 'Address Line'),
+            decoration: const InputDecoration(labelText: 'Açık Adres'),
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: _cityController,
-            decoration: const InputDecoration(labelText: 'City'),
+            decoration: const InputDecoration(labelText: 'İl'),
           ),
+          const SizedBox(height: 12),
           TextField(
             controller: _districtController,
-            decoration: const InputDecoration(labelText: 'District'),
+            decoration: const InputDecoration(labelText: 'İlçe'),
           ),
           if (_locationSource != LocationSource.manualAddress) ...[
+            const SizedBox(height: 12),
             TextField(
               controller: _latController,
-              decoration: const InputDecoration(labelText: 'Latitude'),
+              decoration: const InputDecoration(labelText: 'Enlem'),
               keyboardType: TextInputType.number,
             ),
+            const SizedBox(height: 12),
             TextField(
               controller: _lonController,
-              decoration: const InputDecoration(labelText: 'Longitude'),
+              decoration: const InputDecoration(labelText: 'Boylam'),
               keyboardType: TextInputType.number,
             ),
           ],
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: _saveLocation,
-            child: const Text('Save Location'),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: _savingLocation ? null : _saveLocation,
+            icon: const Icon(Icons.location_on_outlined),
+            label: Text(_savingLocation ? 'Kaydediliyor...' : 'Konumu Kaydet'),
           ),
-          const Divider(height: 32),
-          const Text('Staff Invitation (Single-Use & Time-Limited)'),
+          if (_savedLocation != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text('${_savedLocation!.district} / ${_savedLocation!.city}'),
+                subtitle: Text(_savedLocation!.addressLine),
+              ),
+            ),
+          ],
+          const Divider(height: 36),
+          Text(
+            'Personel Daveti (Tek Kullanımlık ve Süreli)',
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: _selectedInviteRole,
-            decoration: const InputDecoration(labelText: 'Invite Role'),
+            decoration: const InputDecoration(labelText: 'Davet Rolü'),
             items: const [
-              DropdownMenuItem(value: 'staff', child: Text('Barber / Staff')),
-              DropdownMenuItem(value: 'manager', child: Text('Manager')),
+              DropdownMenuItem(value: 'staff', child: Text('Berber / Kalfa')),
+              DropdownMenuItem(value: 'manager', child: Text('Yönetici')),
             ],
             onChanged: (val) {
               if (val != null) {
@@ -151,10 +274,40 @@ class _ShopManagementScreenState extends State<ShopManagementScreen> {
             },
           ),
           const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: () => widget.onCreateStaffInvite?.call(_selectedInviteRole),
-            child: const Text('Generate Invite Link'),
+          OutlinedButton.icon(
+            onPressed: _creatingInvite ? null : _createInvite,
+            icon: const Icon(Icons.link),
+            label: Text(_creatingInvite ? 'Oluşturuluyor...' : 'Davet Linki Oluştur'),
           ),
+          if (_invitations.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Oluşturulan Davet Linkleri',
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            for (final inv in _invitations)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.person_add_alt_1_outlined),
+                  title: Text(
+                    inv['role'] == 'manager' ? 'Yönetici Daveti' : 'Berber / Kalfa Daveti',
+                  ),
+                  subtitle: Text('${inv['url']}\nGeçerlilik: ${inv['expires']}'),
+                  isThreeLine: true,
+                  trailing: IconButton(
+                    tooltip: 'Linki Kopyala',
+                    icon: const Icon(Icons.copy),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: inv['url'] ?? ''));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Davet linki panoya kopyalandı.')),
+                      );
+                    },
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

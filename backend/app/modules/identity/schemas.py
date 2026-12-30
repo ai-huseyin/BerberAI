@@ -20,6 +20,27 @@ class OidcProvider(StrEnum):
     APPLE = "apple"
 
 
+class RegisterRole(StrEnum):
+    CUSTOMER = "customer"
+    BARBER = "barber"
+
+
+class EmailRegisterPayload(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=8, max_length=128)
+    display_name: str = Field(min_length=1, max_length=120)
+    role: RegisterRole = RegisterRole.CUSTOMER
+    device_id: str = Field(default="web-device-1", min_length=1, max_length=128)
+    device_name: str = Field(default="Web / Mobile", min_length=1, max_length=120)
+
+
+class EmailLoginPayload(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+    device_id: str = Field(default="web-device-1", min_length=1, max_length=128)
+    device_name: str = Field(default="Web / Mobile", min_length=1, max_length=120)
+
+
 class OtpRequestPayload(BaseModel):
     phone: str = Field(min_length=7, max_length=32)
     device_id: str = Field(min_length=1, max_length=128)
@@ -32,6 +53,7 @@ class OtpRequestResponse(BaseModel):
     masked_phone: str
     expires_at: datetime
     resend_available_at: datetime
+    dev_otp_code: str | None = None
 
 
 class OtpVerifyPayload(BaseModel):

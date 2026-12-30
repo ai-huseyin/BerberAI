@@ -121,9 +121,7 @@ class NotificationPreference(Base, TimestampMixin):
     """Per-user notification channel preferences with transactional/marketing separation."""
 
     __tablename__ = "notification_preferences"
-    __table_args__ = (
-        UniqueConstraint("user_id", name="uq_notification_preferences_user_id"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", name="uq_notification_preferences_user_id"),)
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(

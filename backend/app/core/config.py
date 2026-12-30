@@ -54,7 +54,15 @@ class Settings(BaseSettings):
     rate_limit_ban_threshold: int = Field(default=5, ge=2, le=50)
     rate_limit_ban_seconds: int = Field(default=300, ge=30, le=3600)
     cors_allowed_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:3000", "http://localhost:8080"]
+        default_factory=lambda: [
+            "https://verdant-dieffenbachia-b26dc9.netlify.app",
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:3003",
+            "http://127.0.0.1:3003",
+        ]
     )
     data_encryption_key: str = Field(default="dev-only-aes256-encryption-key-32b")
     media_max_image_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)

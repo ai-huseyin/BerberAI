@@ -442,3 +442,91 @@ def test_account_recovery_phone_change_and_kvkk_deletion() -> None:
             )
         ).all()
         assert active_sessions == []
+
+
+def test_email_register_and_login_with_roles() -> None:
+    h = create_identity_test_harness()
+
+    reg_customer = h.client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "musteri@example.com",
+            "password": "StrongPassword!123",
+            "display_name": "Emre Yılmaz",
+            "role": "customer",
+            "device_id": "web-cust-1",
+        },
+    )
+    assert reg_customer.status_code == 201
+    cust_tokens = reg_customer.json()
+    assert "access_token" in cust_tokens
+
+    me_cust = h.client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {cust_tokens['access_token']}"},
+    )
+    assert me_cust.status_code == 200
+    assert "customer" in me_cust.json()["platform_roles"]
+
+    reg_barber = h.client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "berber@example.com",
+            "password": "StrongPassword!123",
+            "display_name": "Kemal Usta",
+            "role": "barber",
+            "device_id": "web-barber-1",
+        },
+    )
+    assert reg_barber.status_code == 201
+    barber_tokens = reg_barber.json()
+
+    me_barber = h.client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {barber_tokens['access_token']}"},
+    )
+    assert me_barber.status_code == 200
+    assert "barber" in me_barber.json()["platform_roles"]
+
+    dup = h.client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "MUSTERI@example.com",
+            "password": "StrongPassword!123",
+            "display_name": "Duplicate",
+            "role": "customer",
+        },
+    )
+    assert dup.status_code == 409
+    assert dup.json()["error"]["code"] == "EMAIL_ALREADY_REGISTERED"
+
+    bad_login = h.client.post(
+        "/api/v1/auth/login",
+        json={"email": "berber@example.com", "password": "WrongPassword!"},
+    )
+    assert bad_login.status_code == 401
+    assert bad_login.json()["error"]["code"] == "INVALID_CREDENTIALS"
+
+    ok_login = h.client.post(
+        "/api/v1/auth/login",
+        json={"email": "BERBER@example.com", "password": "StrongPassword!123"},
+    )
+    assert ok_login.status_code == 200
+    assert "access_token" in ok_login.json()
+
+
+def test_cors_allows_netlify_origin() -> None:
+    h = create_identity_test_harness()
+    resp = h.client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": "https://verdant-dieffenbachia-b26dc9.netlify.app",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert resp.status_code in (200, 204)
+    allow_origin = resp.headers.get("access-control-allow-origin")
+    assert allow_origin in (
+        "*",
+        "https://verdant-dieffenbachia-b26dc9.netlify.app",
+    )

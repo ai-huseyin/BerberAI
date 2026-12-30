@@ -85,9 +85,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="pk_review_reports"),
     )
     op.create_index("ix_review_reports_review_id", "review_reports", ["review_id"])
-    op.create_index(
-        "ix_review_reports_status_created", "review_reports", ["status", "created_at"]
-    )
+    op.create_index("ix_review_reports_status_created", "review_reports", ["status", "created_at"])
 
     op.create_table(
         "review_appeals",
@@ -148,9 +146,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="pk_review_appeals"),
     )
     op.create_index("ix_review_appeals_review_id", "review_appeals", ["review_id"])
-    op.create_index(
-        "ix_review_appeals_status_created", "review_appeals", ["status", "created_at"]
-    )
+    op.create_index("ix_review_appeals_status_created", "review_appeals", ["status", "created_at"])
 
     op.create_table(
         "user_blocks",

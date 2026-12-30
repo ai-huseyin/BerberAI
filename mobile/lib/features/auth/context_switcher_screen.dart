@@ -1,4 +1,5 @@
 import 'package:barber_platform_mobile/core/auth/session_controller.dart';
+import 'package:barber_platform_mobile/core/demo/demo_data_store.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/features/auth/auth_models.dart';
@@ -118,6 +119,41 @@ class ContextSwitcherScreen extends StatelessWidget {
             },
           ),
           const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Ödeme Yöntemlerim',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AnimatedBuilder(
+            animation: DemoDataStore.instance,
+            builder: (context, _) {
+              final cards = DemoDataStore.instance.savedCards;
+              return Card(
+                child: Column(
+                  children: [
+                    for (final card in cards)
+                      ListTile(
+                        leading: const Icon(Icons.credit_card_outlined),
+                        title: Text('${card.label} (•••• ${card.last4})'),
+                        subtitle: Text('${card.brand} • SKT: ${card.expiry}'),
+                        trailing: IconButton(
+                          tooltip: 'Kartı Sil',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () =>
+                              DemoDataStore.instance.removeCard(card.id),
+                        ),
+                      ),
+                    ListTile(
+                      leading: const Icon(Icons.add_card_outlined),
+                      title: const Text('Yeni Kart Ekle'),
+                      onTap: () => _showAddCardDialog(context),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.lg),
           Card(
             child: ListTile(
               key: const Key('legal-and-support-button'),
@@ -197,5 +233,57 @@ class ContextSwitcherScreen extends StatelessWidget {
         );
       }
     }
+  }
+
+  Future<void> _showAddCardDialog(BuildContext context) async {
+    final labelCtrl = TextEditingController();
+    final numberCtrl = TextEditingController();
+    final expiryCtrl = TextEditingController(text: '12/28');
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Yeni Ödeme Kartı Ekle'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: labelCtrl,
+              decoration: const InputDecoration(labelText: 'Kart Adı (ör. İş Kartım)'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: numberCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Kart Numarası'),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: expiryCtrl,
+              decoration: const InputDecoration(labelText: 'Son Kullanma (AA/YY)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Vazgeç'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (numberCtrl.text.trim().length >= 4) {
+                DemoDataStore.instance.addCard(
+                  label: labelCtrl.text.trim(),
+                  cardNumber: numberCtrl.text.trim(),
+                  expiry: expiryCtrl.text.trim(),
+                );
+              }
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
   }
 }

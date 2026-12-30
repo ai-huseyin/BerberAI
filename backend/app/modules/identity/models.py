@@ -44,13 +44,13 @@ class User(Base, TimestampMixin):
 
 
 class UserIdentity(Base):
-    """Verified authentication identity linked to a user (phone OTP, Apple, Google)."""
+    """Verified authentication identity linked to a user (phone OTP, email, Apple, Google)."""
 
     __tablename__ = "user_identities"
     __table_args__ = (
         UniqueConstraint("provider", "identifier_hash", name="uq_user_identities_provider_hash"),
         CheckConstraint(
-            "provider IN ('phone_otp', 'apple', 'google')",
+            "provider IN ('phone_otp', 'email', 'apple', 'google')",
             name="user_identity_provider",
         ),
         Index("ix_user_identities_user_id", "user_id"),
@@ -79,6 +79,7 @@ class PlatformRole(Base):
     __table_args__ = (
         CheckConstraint(
             "role IN ("
+            "'customer', 'barber', "
             "'platform_owner', 'platform_admin', 'finance', "
             "'moderation', 'moderator', 'support'"
             ")",

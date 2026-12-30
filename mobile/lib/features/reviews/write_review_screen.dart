@@ -9,11 +9,13 @@ class WriteReviewScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.bookingId,
+    this.shopId = 'demo-shop-1',
     this.existingReview,
   });
 
   final ReviewRepository repository;
   final String bookingId;
+  final String shopId;
   final ReviewAuthorRecord? existingReview;
 
   @override
@@ -23,6 +25,7 @@ class WriteReviewScreen extends StatefulWidget {
 class _WriteReviewScreenState extends State<WriteReviewScreen> {
   late int _rating;
   late final TextEditingController _commentController;
+  bool _isAnonymous = false;
   bool _submitting = false;
   ReviewAuthorRecord? _saved;
   String? _error;
@@ -53,8 +56,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       final result = _saved == null
           ? await widget.repository.createReview(
               bookingId: widget.bookingId,
+              shopId: widget.shopId,
               rating: _rating,
               commentText: text.isEmpty ? null : text,
+              isAnonymous: _isAnonymous,
             )
           : await widget.repository.editReviewComment(
               reviewId: _saved!.id,
@@ -65,6 +70,9 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         _saved = result;
         _submitting = false;
       });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Değerlendirmeniz kaydedildi. Teşekkürler!')),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -77,7 +85,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Randevuyu Değerlendir')),
+      appBar: AppBar(title: const Text('Değerlendir / Yorum Yap')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
@@ -85,9 +93,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             child: Padding(
               padding: EdgeInsets.all(AppSpacing.md),
               child: Text(
-                'Herkese açık alanda adınız yerine takma ad (pseudonym) gösterilir. '
-                'Güvenlik ve yasal uyumluluk amacıyla yetkili moderatörler denetim '
-                'kayıtlarına erişebilir; tam anonimlik vaat edilmez.',
+                'Yorumlarınız NLP moderasyon hattımızdan geçerek yayınlanır. '
+                'İsterseniz adınızı gizleyerek anonim olarak paylaşabilirsiniz.',
               ),
             ),
           ),
@@ -107,6 +114,17 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                 ),
               );
             }),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SwitchListTile(
+            key: const Key('review-anonymous-switch'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Anonim olarak paylaş'),
+            subtitle: const Text('Dükkan sayfasında adınız "Anonim Müşteri" olarak görünür'),
+            value: _isAnonymous,
+            onChanged: _saved != null
+                ? null
+                : (v) => setState(() => _isAnonymous = v),
           ),
           const SizedBox(height: AppSpacing.sm),
           TextField(

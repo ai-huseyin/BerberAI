@@ -18,6 +18,7 @@ from app.core.config import AppEnv, Settings, get_settings
 from app.db.session import get_db_session
 from app.modules.identity.models import MfaEnrollment, PlatformRole, User, UserSession
 from app.modules.identity.oidc import (
+    DevAwareOidcTokenVerifier,
     HttpOidcTokenVerifier,
     OidcTokenVerifier,
     StubOidcTokenVerifier,
@@ -70,6 +71,8 @@ def get_oidc_verifier() -> OidcTokenVerifier:
             google_client_id=settings.oidc_google_client_id,
             apple_client_id=settings.oidc_apple_client_id,
         )
+    if settings.app_env == AppEnv.DEVELOPMENT:
+        return DevAwareOidcTokenVerifier()
     return StubOidcTokenVerifier()
 
 

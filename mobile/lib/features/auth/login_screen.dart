@@ -1,3 +1,4 @@
+import 'package:barber_platform_mobile/core/auth/pkce_helper.dart';
 import 'package:barber_platform_mobile/core/auth/session_controller.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
@@ -27,11 +28,16 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _phoneController = TextEditingController();
   final _nameController = TextEditingController();
   final _otpController = TextEditingController();
 
   _LoginRole _selectedRole = _LoginRole.customer;
+  bool _useSmsAuth = false;
+  bool _isRegisterMode = false;
+  bool _obscurePassword = true;
   OtpChallenge? _challenge;
   bool _isLoading = false;
   String? _errorMessage;
@@ -39,10 +45,46 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
     _phoneController.dispose();
     _nameController.dispose();
     _otpController.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitEmailAuth() async {
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _isOffline = false;
+    });
+    try {
+      final tokens = _isRegisterMode
+          ? await widget.authRepository.registerWithEmail(
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+              displayName: _nameController.text.trim(),
+              role: _selectedRole == _LoginRole.barber ? 'barber' : 'customer',
+              deviceId: widget.deviceId,
+            )
+          : await widget.authRepository.loginWithEmail(
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+              deviceId: widget.deviceId,
+            );
+      await widget.sessionController.completeLogin(tokens);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _isOffline = e.kind == ApiErrorKind.offline;
+        _errorMessage = e.message;
+      });
+    }
   }
 
   Future<void> _requestOtp() async {
@@ -64,6 +106,22 @@ class _LoginScreenState extends State<LoginScreen> {
         _challenge = challenge;
         _isLoading = false;
       });
+      if (challenge.devOtpCode != null && challenge.devOtpCode!.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 10),
+            content: Text(
+              'Geliştirme Modu Doğrulama Kodu: ${challenge.devOtpCode}',
+            ),
+            action: SnackBarAction(
+              label: 'Kodu Doldur',
+              onPressed: () {
+                _otpController.text = challenge.devOtpCode!;
+              },
+            ),
+          ),
+        );
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -106,17 +164,154 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _handleSocialLogin(String provider) {
-    final roleText = _selectedRole == _LoginRole.customer
-        ? 'Müşteri'
-        : 'Berber / Dükkan Sahibi';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$provider ($roleText) OAuth akışı için sunucu bağlantısı gerekiyor. '
-          'Hızlı inceleme için alttaki Demo butonlarını kullanabilirsiniz.',
-        ),
-      ),
+  Future<void> _handleSocialLogin(String provider) async {
+    final providerKey = provider.toLowerCase();
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _isOffline = false;
+    });
+    try {
+      final pkce = generatePkcePair();
+      final start = await widget.authRepository.startOidc(
+        provider: providerKey,
+        redirectUri: 'http://127.0.0.1:8080/auth/callback',
+        codeChallenge: pkce.codeChallenge,
+      );
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+
+      final isDevOidc = start.authorizationUrl.contains('barber-platform-google-dev') ||
+          start.authorizationUrl.contains('com.barberplatform.app') ||
+          kDebugMode;
+
+      if (!isDevOidc) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$provider OAuth yönlendirmesi hazır: ${start.authorizationUrl}'),
+          ),
+        );
+        return;
+      }
+
+      final selection = await _showDevOAuthDialog(provider);
+      if (selection == null || !mounted) return;
+
+      setState(() => _isLoading = true);
+      final devCode =
+          'dev_oidc:${start.nonce}:${selection.role}:${selection.email}:${selection.displayName}';
+      final tokens = await widget.authRepository.completeOidc(
+        provider: providerKey,
+        state: start.state,
+        authorizationCode: devCode,
+        codeVerifier: pkce.codeVerifier,
+        deviceId: widget.deviceId,
+      );
+      await widget.sessionController.completeLogin(tokens);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _isOffline = e.kind == ApiErrorKind.offline;
+        _errorMessage = e.message;
+      });
+    }
+  }
+
+  Future<({String role, String email, String displayName})?> _showDevOAuthDialog(
+    String provider,
+  ) {
+    var dialogRole = _selectedRole;
+    final nameCtrl = TextEditingController(
+      text: dialogRole == _LoginRole.barber ? 'Kemal Usta' : 'Emre Yılmaz',
+    );
+    final emailCtrl = TextEditingController(
+      text: dialogRole == _LoginRole.barber
+          ? 'kemal.usta@barber.dev'
+          : 'emre.yilmaz@barber.dev',
+    );
+
+    return showDialog<({String role, String email, String displayName})>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              title: Text('$provider Geliştirici OAuth Girişi'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Yerel geliştirme ortamında gerçek $provider istemci gizli anahtarı yerine güvenli OIDC geliştirici akışı ile gerçek JWT oturumu oluşturulur.',
+                      style: Theme.of(ctx).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    SegmentedButton<_LoginRole>(
+                      segments: const [
+                        ButtonSegment(
+                          value: _LoginRole.customer,
+                          label: Text('Müşteri'),
+                        ),
+                        ButtonSegment(
+                          value: _LoginRole.barber,
+                          label: Text('Berber / Sahip'),
+                        ),
+                      ],
+                      selected: {dialogRole},
+                      onSelectionChanged: (sel) {
+                        setDialogState(() {
+                          dialogRole = sel.first;
+                          if (dialogRole == _LoginRole.barber) {
+                            nameCtrl.text = 'Kemal Usta';
+                            emailCtrl.text = 'kemal.usta@barber.dev';
+                          } else {
+                            nameCtrl.text = 'Emre Yılmaz';
+                            emailCtrl.text = 'emre.yilmaz@barber.dev';
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Hesap Adı',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    TextField(
+                      controller: emailCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'E-posta',
+                        prefixIcon: Icon(Icons.email_outlined),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Vazgeç'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop((
+                      role: dialogRole == _LoginRole.barber ? 'barber' : 'customer',
+                      email: emailCtrl.text.trim(),
+                      displayName: nameCtrl.text.trim(),
+                    ));
+                  },
+                  child: const Text('Hesabı Onayla ve Giriş Yap'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
@@ -233,7 +428,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? AsyncViewState.offline
                             : AsyncViewState.error,
                         message: _errorMessage,
-                        onRetry: _challenge == null ? _requestOtp : _verifyOtp,
+                        onRetry: !_useSmsAuth
+                            ? _submitEmailAuth
+                            : (_challenge == null ? _requestOtp : _verifyOtp),
                         child: const SizedBox.shrink(),
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -246,7 +443,136 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (_challenge == null) ...[
+                            if (!_useSmsAuth) ...[
+                              SegmentedButton<bool>(
+                                key: const Key('email-auth-mode-selector'),
+                                segments: const [
+                                  ButtonSegment<bool>(
+                                    value: false,
+                                    icon: Icon(Icons.login_outlined),
+                                    label: Text('Giriş Yap'),
+                                  ),
+                                  ButtonSegment<bool>(
+                                    value: true,
+                                    icon: Icon(Icons.person_add_outlined),
+                                    label: Text('Kayıt Ol'),
+                                  ),
+                                ],
+                                selected: {_isRegisterMode},
+                                onSelectionChanged: (selection) {
+                                  setState(() {
+                                    _isRegisterMode = selection.first;
+                                    _errorMessage = null;
+                                  });
+                                },
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              if (_isRegisterMode) ...[
+                                TextFormField(
+                                  key: const Key('login-name-field'),
+                                  controller: _nameController,
+                                  textInputAction: TextInputAction.next,
+                                  decoration: InputDecoration(
+                                    labelText: _selectedRole == _LoginRole.barber
+                                        ? 'Ad Soyad / Salon Adı'
+                                        : 'Ad Soyad',
+                                    prefixIcon: const Icon(Icons.badge_outlined),
+                                  ),
+                                  validator: (value) {
+                                    if (!_isRegisterMode) return null;
+                                    if ((value?.trim() ?? '').isEmpty) {
+                                      return 'Lütfen adınızı girin.';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: AppSpacing.md),
+                              ],
+                              TextFormField(
+                                key: const Key('login-email-field'),
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'E-posta Adresi',
+                                  hintText: 'ornek@barber.com',
+                                  prefixIcon: Icon(Icons.email_outlined),
+                                ),
+                                validator: (value) {
+                                  final trimmed = value?.trim() ?? '';
+                                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                      .hasMatch(trimmed)) {
+                                    return 'Geçerli bir e-posta adresi girin.';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              TextFormField(
+                                key: const Key('login-password-field'),
+                                controller: _passwordController,
+                                obscureText: _obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) {
+                                  if (!_isLoading) _submitEmailAuth();
+                                },
+                                decoration: InputDecoration(
+                                  labelText: 'Şifre',
+                                  prefixIcon: const Icon(Icons.lock_outline),
+                                  suffixIcon: IconButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                  ),
+                                ),
+                                validator: (value) {
+                                  final pw = value ?? '';
+                                  if (_isRegisterMode && pw.length < 8) {
+                                    return 'Şifre en az 8 karakter olmalıdır.';
+                                  }
+                                  if (pw.isEmpty) {
+                                    return 'Lütfen şifrenizi girin.';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              ElevatedButton.icon(
+                                key: const Key('email-submit-button'),
+                                onPressed: _isLoading ? null : _submitEmailAuth,
+                                icon: Icon(
+                                  _isRegisterMode
+                                      ? Icons.person_add_alt_1
+                                      : Icons.login,
+                                ),
+                                label: Text(
+                                  _isLoading
+                                      ? 'İşleniyor...'
+                                      : (_isRegisterMode
+                                          ? 'Kayıt Ol'
+                                          : 'Giriş Yap'),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              TextButton.icon(
+                                key: const Key('switch-to-sms-button'),
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => setState(() {
+                                          _useSmsAuth = true;
+                                          _errorMessage = null;
+                                        }),
+                                icon: const Icon(Icons.sms_outlined, size: 18),
+                                label: const Text('SMS ile Giriş Yap'),
+                              ),
+                            ] else if (_challenge == null) ...[
                               TextFormField(
                                 key: const Key('login-phone-field'),
                                 controller: _phoneController,
@@ -289,7 +615,53 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : 'SMS Kodu Gönder',
                                 ),
                               ),
+                              const SizedBox(height: AppSpacing.xs),
+                              TextButton.icon(
+                                key: const Key('switch-to-email-button'),
+                                onPressed: _isLoading
+                                    ? null
+                                    : () => setState(() {
+                                          _useSmsAuth = false;
+                                          _errorMessage = null;
+                                        }),
+                                icon:
+                                    const Icon(Icons.email_outlined, size: 18),
+                                label: const Text('E-posta ile Giriş Yap'),
+                              ),
                             ] else ...[
+                              if (_challenge!.devOtpCode != null) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(AppSpacing.sm),
+                                  margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                                  decoration: BoxDecoration(
+                                    color: colors.primary.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(AppRadius.md),
+                                    border: Border.all(
+                                      color: colors.primary.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.info_outline, size: 18, color: colors.primary),
+                                      const SizedBox(width: AppSpacing.xs),
+                                      Expanded(
+                                        child: Text(
+                                          'Geliştirme OTP Kodu: ${_challenge!.devOtpCode}',
+                                          style: theme.textTheme.bodySmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          _otpController.text = _challenge!.devOtpCode!;
+                                        },
+                                        child: const Text('Doldur'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                               TextFormField(
                                 key: const Key('login-otp-field'),
                                 controller: _otpController,

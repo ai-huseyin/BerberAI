@@ -1,3 +1,5 @@
+import 'package:barber_platform_mobile/core/demo/demo_data_store.dart';
+import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:flutter/material.dart';
 
 class WorkingHourDraft {
@@ -33,10 +35,16 @@ class ScheduleManagementScreen extends StatefulWidget {
     super.key,
     this.onSaveWorkingHour,
     this.onAddBreak,
+    this.shopId = 'demo-shop-1',
+    this.apiClient,
+    this.isDemoMode = true,
   });
 
   final ValueChanged<WorkingHourDraft>? onSaveWorkingHour;
   final ValueChanged<BreakDraft>? onAddBreak;
+  final String shopId;
+  final ApiClient? apiClient;
+  final bool isDemoMode;
 
   @override
   State<ScheduleManagementScreen> createState() =>
@@ -56,11 +64,45 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
 
   int _selectedDay = 0;
   bool _isClosed = false;
+  bool _isSaving = false;
   final _startController = TextEditingController(text: '09:00');
   final _endController = TextEditingController(text: '19:00');
   final _breakStartController = TextEditingController(text: '12:30');
   final _breakEndController = TextEditingController(text: '13:30');
   final _breakLabelController = TextEditingController(text: 'Öğle Molası');
+
+  final Map<int, WorkingHourDraft> _savedHours = {};
+  final List<({String id, BreakDraft draft})> _savedBreaks = [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isDemoMode) {
+      final store = DemoDataStore.instance;
+      for (final entry in store.workingHoursByDay.entries) {
+        final dayIdx = entry.key - 1;
+        if (dayIdx >= 0 && dayIdx < 7) {
+          _savedHours[dayIdx] = WorkingHourDraft(
+            dayOfWeek: dayIdx,
+            startTime: entry.value['start'] as String? ?? '09:00',
+            endTime: entry.value['end'] as String? ?? '19:00',
+            isClosed: !(entry.value['isWorking'] as bool? ?? true),
+          );
+        }
+      }
+      for (final brk in store.breaks) {
+        _savedBreaks.add((
+          id: brk.id,
+          draft: BreakDraft(
+            dayOfWeek: _selectedDay,
+            startTime: brk.startTime,
+            endTime: brk.endTime,
+            label: brk.title,
+          ),
+        ));
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -72,25 +114,107 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
     super.dispose();
   }
 
-  void _saveHours() {
-    widget.onSaveWorkingHour?.call(
-      WorkingHourDraft(
-        dayOfWeek: _selectedDay,
-        startTime: _startController.text.trim(),
-        endTime: _endController.text.trim(),
-        isClosed: _isClosed,
-      ),
+  Future<void> _saveHours() async {
+    final draft = WorkingHourDraft(
+      dayOfWeek: _selectedDay,
+      startTime: _startController.text.trim(),
+      endTime: _endController.text.trim(),
+      isClosed: _isClosed,
     );
+    widget.onSaveWorkingHour?.call(draft);
+
+    setState(() => _isSaving = true);
+    try {
+      if (widget.isDemoMode || widget.apiClient == null) {
+        DemoDataStore.instance.saveWorkingHours(
+          _selectedDay + 1,
+          !_isClosed,
+          draft.startTime,
+          draft.endTime,
+        );
+      } else {
+        await widget.apiClient!.postJson(
+          '/shops/${widget.shopId}/working-hours',
+          body: <String, dynamic>{
+            'day_of_week': _selectedDay + 1,
+            'start_time': draft.startTime,
+            'end_time': draft.endTime,
+            'is_closed': draft.isClosed,
+          },
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _savedHours[_selectedDay] = draft;
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${_dayLabels[_selectedDay]} mesai saatleri kaydedildi.'),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
   }
 
-  void _addBreak() {
-    widget.onAddBreak?.call(
-      BreakDraft(
-        dayOfWeek: _selectedDay,
-        startTime: _breakStartController.text.trim(),
-        endTime: _breakEndController.text.trim(),
-        label: _breakLabelController.text.trim(),
-      ),
+  Future<void> _addBreak() async {
+    final draft = BreakDraft(
+      dayOfWeek: _selectedDay,
+      startTime: _breakStartController.text.trim(),
+      endTime: _breakEndController.text.trim(),
+      label: _breakLabelController.text.trim(),
+    );
+    widget.onAddBreak?.call(draft);
+
+    setState(() => _isSaving = true);
+    try {
+      String id = 'brk-${DateTime.now().millisecondsSinceEpoch}';
+      if (widget.isDemoMode || widget.apiClient == null) {
+        DemoDataStore.instance.addBreak(
+          draft.label.isEmpty ? 'Mola' : draft.label,
+          draft.startTime,
+          draft.endTime,
+          false,
+        );
+        id = DemoDataStore.instance.breaks.first.id;
+      } else {
+        await widget.apiClient!.postJson(
+          '/shops/${widget.shopId}/breaks',
+          body: <String, dynamic>{
+            'day_of_week': _selectedDay + 1,
+            'start_time': draft.startTime,
+            'end_time': draft.endTime,
+            'label': draft.label,
+          },
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _savedBreaks.insert(0, (id: id, draft: draft));
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mola başarıyla eklendi.')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  void _removeBreak(String id) {
+    if (widget.isDemoMode || widget.apiClient == null) {
+      DemoDataStore.instance.removeBreak(id);
+    }
+    setState(() {
+      _savedBreaks.removeWhere((b) => b.id == id);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Mola kaldırıldı.')),
     );
   }
 
@@ -114,7 +238,15 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
             ),
             onChanged: (val) {
               if (val != null) {
-                setState(() => _selectedDay = val);
+                setState(() {
+                  _selectedDay = val;
+                  final existing = _savedHours[val];
+                  if (existing != null) {
+                    _isClosed = existing.isClosed;
+                    _startController.text = existing.startTime;
+                    _endController.text = existing.endTime;
+                  }
+                });
               }
             },
           ),
@@ -148,7 +280,7 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
           const SizedBox(height: 12),
           ElevatedButton(
             key: const Key('save-hours-button'),
-            onPressed: _saveHours,
+            onPressed: _isSaving ? null : _saveHours,
             child: const Text('Mesaiyi Kaydet'),
           ),
           const Divider(height: 32),
@@ -180,9 +312,52 @@ class _ScheduleManagementScreenState extends State<ScheduleManagementScreen> {
           const SizedBox(height: 12),
           OutlinedButton(
             key: const Key('add-break-button'),
-            onPressed: _addBreak,
+            onPressed: _isSaving ? null : _addBreak,
             child: const Text('Mola Ekle'),
           ),
+          if (_savedHours.isNotEmpty) ...[
+            const Divider(height: 32),
+            Text(
+              'Kayıtlı Mesai Saatleri',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final entry in _savedHours.entries)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.schedule),
+                  title: Text(_dayLabels[entry.key]),
+                  subtitle: Text(
+                    entry.value.isClosed
+                        ? 'Kapalı'
+                        : '${entry.value.startTime} - ${entry.value.endTime}',
+                  ),
+                ),
+              ),
+          ],
+          if (_savedBreaks.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Kayıtlı Molalar (${_savedBreaks.length})',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final brk in _savedBreaks)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.coffee_outlined),
+                  title: Text(brk.draft.label.isEmpty ? 'Mola' : brk.draft.label),
+                  subtitle: Text(
+                    '${_dayLabels[brk.draft.dayOfWeek]} • ${brk.draft.startTime} - ${brk.draft.endTime}',
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'Molayı Sil',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _removeBreak(brk.id),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

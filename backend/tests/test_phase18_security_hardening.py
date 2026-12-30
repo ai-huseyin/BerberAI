@@ -126,9 +126,7 @@ def test_http_oidc_verifier_rejects_untrusted_issuer_or_nonce() -> None:
         "nonce": "nonce-1",
         "sub": "sub-1",
     }
-    b64_payload = (
-        base64.urlsafe_b64encode(json.dumps(bad_claims).encode()).rstrip(b"=").decode()
-    )
+    b64_payload = base64.urlsafe_b64encode(json.dumps(bad_claims).encode()).rstrip(b"=").decode()
     fake_jwt = f"eyJhbGciOiJSUzI1NiJ9.{b64_payload}.sig"
 
     class _FakeResp:
@@ -271,9 +269,7 @@ def test_iban_modification_requires_step_up_and_writes_audit_log(
 
     with session_factory() as db:
         audits = list(
-            db.scalars(
-                select(AuditLog).where(AuditLog.action == "psp_iban_updated")
-            ).all()
+            db.scalars(select(AuditLog).where(AuditLog.action == "psp_iban_updated")).all()
         )
         assert len(audits) == 1
         assert "9999" in (audits[0].reason or "")
@@ -352,6 +348,22 @@ def test_cors_wildcard_rejected_in_prod_and_csp_header_present() -> None:
     res = client.get("/health")
     assert res.status_code == 200
     assert "default-src 'none'" in res.headers.get("Content-Security-Policy", "")
+
+    api_res = client.get("/api/v1/auth/me")
+    assert api_res.headers.get("Content-Security-Policy") == (
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    )
+
+    docs_res = client.get("/docs")
+    assert docs_res.status_code == 200
+    docs_csp = docs_res.headers.get("Content-Security-Policy", "")
+    assert "https://cdn.jsdelivr.net" in docs_csp
+    assert "'unsafe-inline'" in docs_csp
+
+    redoc_res = client.get("/redoc")
+    redoc_csp = redoc_res.headers.get("Content-Security-Policy", "")
+    assert "https://cdn.jsdelivr.net" in redoc_csp
+    assert "'unsafe-inline'" in redoc_csp
 
 
 def test_aes256_gcm_pii_encryption_roundtrip_and_tamper_detection() -> None:

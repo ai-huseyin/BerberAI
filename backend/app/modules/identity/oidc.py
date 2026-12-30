@@ -21,6 +21,7 @@ class VerifiedOidcClaims:
     email: str | None
     email_verified: bool
     display_name: str | None = None
+    intended_role: str | None = None
 
 
 class OidcTokenVerifier(Protocol):
@@ -64,6 +65,48 @@ class StubOidcTokenVerifier:
         if claims is None or claims.provider != provider or claims.nonce != expected_nonce:
             raise ValueError("Invalid OIDC authorization code or nonce mismatch.")
         return claims
+
+
+class DevAwareOidcTokenVerifier(StubOidcTokenVerifier):
+    """Development-only OIDC verifier supporting interactive dev login codes."""
+
+    def exchange_and_verify(
+        self,
+        *,
+        provider: str,
+        authorization_code: str,
+        code_verifier: str,
+        redirect_uri: str,
+        expected_nonce: str,
+    ) -> VerifiedOidcClaims:
+        if authorization_code.startswith("dev_oidc:"):
+            # Format: dev_oidc:<nonce>:<role>:<email>:<display_name>
+            parts = authorization_code.split(":", 4)
+            if len(parts) < 5:
+                raise ValueError("Malformed dev OIDC authorization code.")
+            _, code_nonce, role, email, display_name = parts
+            if code_nonce != expected_nonce:
+                raise ValueError("OIDC nonce mismatch.")
+            clean_email = email.strip() or f"{role}@dev.barber.local"
+            clean_name = display_name.strip() or (
+                "Geliştirici Berber" if role == "barber" else "Geliştirici Müşteri"
+            )
+            return VerifiedOidcClaims(
+                provider=provider,
+                subject=f"dev-{provider}-{clean_email}",
+                nonce=expected_nonce,
+                email=clean_email,
+                email_verified=True,
+                display_name=clean_name,
+                intended_role=role if role in ("customer", "barber") else "customer",
+            )
+        return super().exchange_and_verify(
+            provider=provider,
+            authorization_code=authorization_code,
+            code_verifier=code_verifier,
+            redirect_uri=redirect_uri,
+            expected_nonce=expected_nonce,
+        )
 
 
 def _decode_jwt_payload_unverified(id_token: str) -> dict[str, Any]:
@@ -155,17 +198,12 @@ class HttpOidcTokenVerifier:
             raise ValueError("OIDC subject missing.")
 
         email_verified_raw = claims.get("email_verified", False)
-        email_verified = (
-            email_verified_raw is True
-            or str(email_verified_raw).lower() == "true"
-        )
+        email_verified = email_verified_raw is True or str(email_verified_raw).lower() == "true"
         return VerifiedOidcClaims(
             provider=provider,
             subject=sub,
             nonce=expected_nonce,
             email=claims.get("email") if isinstance(claims.get("email"), str) else None,
             email_verified=email_verified,
-            display_name=(
-                claims.get("name") if isinstance(claims.get("name"), str) else None
-            ),
+            display_name=(claims.get("name") if isinstance(claims.get("name"), str) else None),
         )

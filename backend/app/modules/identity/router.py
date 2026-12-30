@@ -21,6 +21,8 @@ from app.modules.identity.schemas import (
     AccountRecoveryConfirmPayload,
     AccountRecoveryRequestPayload,
     AccountRecoveryRequestResponse,
+    EmailLoginPayload,
+    EmailRegisterPayload,
     MfaEnrollResponse,
     MfaVerifyPayload,
     OidcCallbackPayload,
@@ -109,6 +111,52 @@ def set_password(
     service: ServiceDep,
 ) -> None:
     service.set_password(user_id=auth.user.id, password=payload.password)
+
+
+@auth_router.post(
+    "/register",
+    response_model=TokenPairResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Register a new user account with email, password, and role",
+)
+def register_with_email(
+    payload: EmailRegisterPayload,
+    request: Request,
+    service: ServiceDep,
+    user_agent: UserAgentHeader = None,
+) -> TokenPairResponse:
+    return service.register_with_email(
+        raw_email=payload.email,
+        password=payload.password,
+        display_name=payload.display_name,
+        role=payload.role,
+        device_id=payload.device_id,
+        device_name=payload.device_name,
+        ip_address=_client_ip(request),
+        user_agent=user_agent,
+    )
+
+
+@auth_router.post(
+    "/login",
+    response_model=TokenPairResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Authenticate using email and Argon2id password",
+)
+def login_with_email(
+    payload: EmailLoginPayload,
+    request: Request,
+    service: ServiceDep,
+    user_agent: UserAgentHeader = None,
+) -> TokenPairResponse:
+    return service.login_with_email(
+        raw_email=payload.email,
+        password=payload.password,
+        device_id=payload.device_id,
+        device_name=payload.device_name,
+        ip_address=_client_ip(request),
+        user_agent=user_agent,
+    )
 
 
 @auth_router.post(

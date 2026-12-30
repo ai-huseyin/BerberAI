@@ -253,9 +253,7 @@ def schedule_upcoming_booking_reminders(
     if not bookings:
         return 0
 
-    notif_service = NotificationService(
-        db, push_provider=push_provider, sms_provider=sms_provider
-    )
+    notif_service = NotificationService(db, push_provider=push_provider, sms_provider=sms_provider)
     sent_count = 0
 
     for booking in bookings:

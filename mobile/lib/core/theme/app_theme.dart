@@ -161,6 +161,7 @@ abstract final class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: _minTouchTarget,
+          alignment: Alignment.center,
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
@@ -176,9 +177,14 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: _minTouchTarget,
+          alignment: Alignment.center,
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm + 4,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
@@ -187,6 +193,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: _minTouchTarget,
+          alignment: Alignment.center,
           side: BorderSide(color: scheme.outline),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,

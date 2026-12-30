@@ -475,9 +475,7 @@ class PaymentService:
         return payment
 
     def verify_digital_payment(self, *, actor: User, payment_id: UUID) -> Payment:
-        payment = self.db.scalar(
-            select(Payment).where(Payment.id == payment_id).with_for_update()
-        )
+        payment = self.db.scalar(select(Payment).where(Payment.id == payment_id).with_for_update())
         if payment is None:
             raise AppAPIError(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -764,9 +762,7 @@ class PaymentService:
         if existing is not None:
             return existing
 
-        payment = self.db.scalar(
-            select(Payment).where(Payment.id == payment_id).with_for_update()
-        )
+        payment = self.db.scalar(select(Payment).where(Payment.id == payment_id).with_for_update())
         if payment is None:
             raise AppAPIError(
                 status_code=status.HTTP_404_NOT_FOUND,

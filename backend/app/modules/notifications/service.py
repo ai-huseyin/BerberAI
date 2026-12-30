@@ -195,9 +195,7 @@ class NotificationService:
             stmt = stmt.where(DevicePushToken.is_active.is_(True))
         stmt = stmt.order_by(DevicePushToken.last_seen_at.desc())
         rows = list(self.db.scalars(stmt).all())
-        return DevicePushTokenListResponse(
-            items=[self._to_device_response(r) for r in rows]
-        )
+        return DevicePushTokenListResponse(items=[self._to_device_response(r) for r in rows])
 
     def _get_or_create_pref_row(self, user_id: UUID) -> NotificationPreference:
         pref = self.db.scalar(
@@ -268,9 +266,7 @@ class NotificationService:
                 .order_by(Notification.created_at.desc())
             ).all()
         )
-        return NotificationListResponse(
-            items=[self.to_notification_response(r) for r in rows]
-        )
+        return NotificationListResponse(items=[self.to_notification_response(r) for r in rows])
 
     def dispatch_notification(
         self,
@@ -298,12 +294,8 @@ class NotificationService:
         pref = self._get_or_create_pref_row(user_id)
 
         if rendered.category == "marketing":
-            push_allowed = (
-                pref.marketing_push_enabled and pref.marketing_unsubscribed_at is None
-            )
-            sms_allowed = (
-                pref.marketing_sms_enabled and pref.marketing_unsubscribed_at is None
-            )
+            push_allowed = pref.marketing_push_enabled and pref.marketing_unsubscribed_at is None
+            sms_allowed = pref.marketing_sms_enabled and pref.marketing_unsubscribed_at is None
             if not push_allowed and not sms_allowed:
                 return self._record_notification(
                     user_id=user_id,
@@ -320,9 +312,7 @@ class NotificationService:
                 )
         else:
             push_allowed = pref.transactional_push_enabled
-            sms_allowed = (
-                pref.transactional_sms_fallback_enabled and rendered.sms_fallback_eligible
-            )
+            sms_allowed = pref.transactional_sms_fallback_enabled and rendered.sms_fallback_eligible
 
         transient_error: Exception | None = None
 
@@ -493,17 +483,13 @@ class NotificationService:
                     retry_count=r.retry_count,
                     last_error=r.last_error,
                     dead_lettered_at=(
-                        _ensure_utc(r.dead_lettered_at)
-                        if r.dead_lettered_at is not None
-                        else None
+                        _ensure_utc(r.dead_lettered_at) if r.dead_lettered_at is not None else None
                     ),
                     created_at=_ensure_utc(r.created_at),
                 )
                 for r in outbox_rows
             ],
-            failed_notifications=[
-                self.to_notification_response(r) for r in failed_notif_rows
-            ],
+            failed_notifications=[self.to_notification_response(r) for r in failed_notif_rows],
         )
 
 

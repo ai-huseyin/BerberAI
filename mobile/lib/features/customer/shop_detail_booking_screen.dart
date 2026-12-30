@@ -1,9 +1,15 @@
+import 'dart:convert';
+
+import 'package:barber_platform_mobile/core/demo/demo_data_store.dart';
 import 'package:barber_platform_mobile/core/network/api_client.dart';
 import 'package:barber_platform_mobile/core/theme/app_theme.dart';
 import 'package:barber_platform_mobile/core/widgets/async_state_view.dart';
 import 'package:barber_platform_mobile/core/widgets/status_badge.dart';
 import 'package:barber_platform_mobile/features/customer/customer_models.dart';
 import 'package:barber_platform_mobile/features/customer/customer_repository.dart';
+import 'package:barber_platform_mobile/features/reviews/review_models.dart';
+import 'package:barber_platform_mobile/features/reviews/review_repository.dart';
+import 'package:barber_platform_mobile/features/reviews/write_review_screen.dart';
 import 'package:barber_platform_mobile/features/style_assistant/style_assistant_models.dart';
 import 'package:flutter/material.dart';
 
@@ -13,6 +19,7 @@ class ShopDetailBookingScreen extends StatefulWidget {
     required this.shopId,
     required this.repository,
     required this.onBookingCreated,
+    this.reviewRepository,
     this.initialDate,
     this.initialHairModel,
   });
@@ -20,6 +27,7 @@ class ShopDetailBookingScreen extends StatefulWidget {
   final String shopId;
   final CustomerRepository repository;
   final ValueChanged<BookingRecord> onBookingCreated;
+  final ReviewRepository? reviewRepository;
   final DateTime? initialDate;
   final HairModelBookingDraft? initialHairModel;
 
@@ -48,6 +56,12 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
   HairModelBookingDraft? _selectedHairModel;
   late final TextEditingController _hairStyleNameController;
   late final TextEditingController _hairStyleNotesController;
+  String _paymentMethod = 'in_shop';
+  final _cardHolderController = TextEditingController();
+  final _cardNumberController = TextEditingController();
+  final _cardExpiryController = TextEditingController();
+  final _cardCvvController = TextEditingController();
+  List<PublicReviewItem> _reviews = const [];
 
   @override
   void initState() {
@@ -65,6 +79,10 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
   void dispose() {
     _hairStyleNameController.dispose();
     _hairStyleNotesController.dispose();
+    _cardHolderController.dispose();
+    _cardNumberController.dispose();
+    _cardExpiryController.dispose();
+    _cardCvvController.dispose();
     super.dispose();
   }
 
@@ -81,10 +99,17 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
     try {
       final shop = await widget.repository.getShopDetail(widget.shopId);
       final services = await widget.repository.listShopServices(widget.shopId);
+      List<PublicReviewItem> reviews = const [];
+      if (widget.reviewRepository != null) {
+        try {
+          reviews = await widget.reviewRepository!.listShopReviews(widget.shopId);
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _shop = shop;
         _services = services;
+        _reviews = reviews;
         _pageState = AsyncViewState.ready;
       });
     } on ApiException catch (e) {
@@ -167,6 +192,7 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
         staffProfileId: slot.staffProfileId,
         idempotencyKey: idempotencyKey,
         hairModel: hairModelPayload,
+        paymentMethod: _paymentMethod,
       );
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -199,6 +225,23 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (DemoDataStore.instance.getCoverPhoto(widget.shopId) != null) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              child: Image.memory(
+                                base64Decode(
+                                  DemoDataStore.instance
+                                      .getCoverPhoto(widget.shopId)!
+                                      .split(',')
+                                      .last,
+                                ),
+                                height: 170,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
                           Text(
                             _shop!.name,
                             style: Theme.of(context).textTheme.titleLarge,
@@ -208,6 +251,37 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
                           if (_shop!.description != null) ...[
                             const SizedBox(height: AppSpacing.sm),
                             Text(_shop!.description!),
+                          ],
+                          if (DemoDataStore.instance.getGalleryPhotos(widget.shopId).isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              'Salon Galerisi',
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            SizedBox(
+                              height: 84,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: DemoDataStore.instance
+                                    .getGalleryPhotos(widget.shopId)
+                                    .length,
+                                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                                itemBuilder: (context, idx) {
+                                  final data = DemoDataStore.instance
+                                      .getGalleryPhotos(widget.shopId)[idx];
+                                  return ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.memory(
+                                      base64Decode(data.split(',').last),
+                                      width: 84,
+                                      height: 84,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ],
                         ],
                       ),
@@ -377,6 +451,81 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
                             ],
                           ),
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text('4. Ödeme Yöntemi', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: AppSpacing.sm),
+                  Card(
+                    child: Column(
+                      children: [
+                        RadioListTile<String>(
+                          value: 'in_shop',
+                          groupValue: _paymentMethod,
+                          title: const Text('Dükkanda Nakit / Kart'),
+                          subtitle: const Text('Ödemeyi hizmet sonrası işletmede yapın'),
+                          onChanged: (v) => setState(() => _paymentMethod = v ?? 'in_shop'),
+                        ),
+                        RadioListTile<String>(
+                          value: 'online_card',
+                          groupValue: _paymentMethod,
+                          title: const Text('Online Kredi / Banka Kartı'),
+                          subtitle: const Text('Güvenli kart formu ile anında ödeyin'),
+                          onChanged: (v) => setState(() => _paymentMethod = v ?? 'online_card'),
+                        ),
+                        RadioListTile<String>(
+                          value: 'deposit',
+                          groupValue: _paymentMethod,
+                          title: const Text('Ön Ödeme / Kapora (%20)'),
+                          subtitle: Text(
+                            _availability != null
+                                ? 'Kapora tutarı: ${((double.tryParse(_availability!.subtotal.amount) ?? 0) * 0.2).toStringAsFixed(0)} TRY'
+                                : 'Toplam tutarın %20 kadarı kapora alınır',
+                          ),
+                          onChanged: (v) => setState(() => _paymentMethod = v ?? 'deposit'),
+                        ),
+                        if (_paymentMethod == 'online_card' || _paymentMethod == 'deposit')
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: Column(
+                              children: [
+                                TextField(
+                                  controller: _cardHolderController,
+                                  decoration: const InputDecoration(labelText: 'Kart Üzerindeki İsim'),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _cardNumberController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Kart Numarası',
+                                    hintText: '4543 •••• •••• 4821',
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _cardExpiryController,
+                                        decoration: const InputDecoration(labelText: 'SKT (AA/YY)'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: TextField(
+                                        controller: _cardCvvController,
+                                        keyboardType: TextInputType.number,
+                                        obscureText: true,
+                                        decoration: const InputDecoration(labelText: 'CVV'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                   if (_submitError != null) ...[
                     const SizedBox(height: AppSpacing.md),
                     AsyncStateView(
@@ -398,6 +547,51 @@ class _ShopDetailBookingScreenState extends State<ShopDetailBookingScreen> {
                           : 'Randevuyu Onayla',
                     ),
                   ),
+                  const Divider(height: 36),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Müşteri Yorumları (${_reviews.length})',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (widget.reviewRepository != null)
+                        TextButton.icon(
+                          onPressed: () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => WriteReviewScreen(
+                                  repository: widget.reviewRepository!,
+                                  bookingId: 'shop-${widget.shopId}',
+                                  shopId: widget.shopId,
+                                ),
+                              ),
+                            );
+                            _loadInitial();
+                          },
+                          icon: const Icon(Icons.rate_review_outlined),
+                          label: const Text('Yorum Yap'),
+                        ),
+                    ],
+                  ),
+                  if (_reviews.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Henüz yorum yapılmamış. İlk yorumu siz yazın!'),
+                    )
+                  else
+                    for (final rev in _reviews)
+                      Card(
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            child: Text('${rev.rating}★'),
+                          ),
+                          title: Text(rev.authorPseudonym),
+                          subtitle: Text(
+                            rev.commentText ?? 'Puanlama yapıldı.',
+                          ),
+                        ),
+                      ),
                 ],
               ),
       ),
